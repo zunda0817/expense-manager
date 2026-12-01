@@ -809,8 +809,80 @@
           gap: 12px;
         }
       }
+
+      /* タップ編集と、スマートフォン向けの編集ダイアログ */
+      .editable-record {
+        cursor: pointer;
+      }
+      .editable-record .record {
+        flex: 1;
+        padding: 3px 0;
+      }
+      .editable-record .record:focus-visible {
+        outline: 3px solid #82b9a4;
+        outline-offset: 5px;
+        border-radius: 6px;
+      }
+      .editable-record .record > .meta:last-child {
+        color: var(--green);
+        font-size: 11px;
+      }
+      #recordEditor {
+        width: min(580px, calc(100% - 24px));
+        max-width: calc(100% - 24px);
+        max-height: 88vh;
+        max-height: 88dvh;
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        color: var(--text);
+        background: var(--surface);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      #recordEditor::backdrop {
+        background: rgba(16, 40, 32, 0.5);
+      }
+      #recordEditor form {
+        min-width: 0;
+      }
+      #recordEditor h2 {
+        margin: 0 0 8px;
+      }
+      #recordEditor label {
+        font-size: 13px;
+        font-weight: 650;
+      }
+      #recordEditor footer {
+        position: sticky;
+        bottom: -22px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin: 8px -2px -2px;
+        padding: 14px 0 3px;
+        background: var(--surface);
+      }
+      #recordEditor footer button {
+        margin: 0;
+      }
+      #editorCancel {
+        background: var(--green-soft);
+        color: var(--green-dark);
+      }
+      #recordEditor details {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      #recordEditor summary {
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 650;
+        padding: 6px 0;
+      }
     </style>
-      <!-- ホーム画面用アイコン。HTMLと同じフォルダの画像を参照します。 -->
+    <!-- ホーム画面用アイコン。HTMLと同じフォルダの画像を参照します。 -->
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261201" />
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=20261201" />
     <link rel="icon" type="image/png" sizes="512x512" href="./app-icon-512.png?v=20261201" />
@@ -1726,72 +1798,81 @@
           group.append(h);
           if (!records.length) group.append(el("p", "支出はありません。", "message"));
           const list = el("ul");
-          records.forEach((r) => {
-            const e = r.e,
-              row = el("li"),
-              text = el("div", undefined, "record");
-            text.append(el("span", e.item + "：" + yen(r.amount)), meta(TYPES[e.paymentType]));
-            if (e.paymentType === "single")
-              text.append(
-                meta(
-                  "利用日：" +
-                    (e.date || "未設定") +
-                    " ／ 支払日：" +
-                    (expensePayDate(e, 0) || "未設定"),
-                ),
+          records
+            .sort((a, b) => {
+              const first = a.e.paymentType === "single" ? a.e.date : a.e.purchaseMonth + "-01";
+              const second = b.e.paymentType === "single" ? b.e.date : b.e.purchaseMonth + "-01";
+              return (
+                (first || "9999-12-31").localeCompare(second || "9999-12-31") || a.index - b.index
               );
-            else {
-              text.append(
-                meta(
-                  month
-                    ? "支払日：" +
-                        r.p.paymentDate +
-                        " ／ " +
-                        r.p.number +
-                        " / " +
-                        e.paymentCount +
-                        "回目 ／ 総額 " +
-                        yen(e.amount)
-                    : expensePayDate(e, 0) +
-                        "～" +
-                        expensePayDate(e, e.paymentCount - 1) +
-                        " ／ " +
-                        e.paymentCount +
-                        "回払い",
-                ),
-              );
-              if (e.paymentType === "loan")
+            })
+            .forEach((r) => {
+              const e = r.e,
+                row = el("li"),
+                text = el("div", undefined, "record");
+              text.append(el("span", e.item + "：" + yen(r.amount)), meta(TYPES[e.paymentType]));
+              if (e.paymentType === "single")
                 text.append(
                   meta(
-                    "頭金 " +
-                      yen(e.downPayment) +
-                      " ／ 初月 " +
-                      yen(e.firstPayment) +
-                      (e.paymentCount > 1 ? " ／ 2回目以降 " + yen(e.laterPayment) : ""),
+                    "利用日：" +
+                      (e.date || "未設定") +
+                      " ／ 支払日：" +
+                      (expensePayDate(e, 0) || "未設定"),
                   ),
                 );
-            }
-            row.append(
-              text,
-              button(
-                "削除",
-                () => {
-                  if (
-                    e.paymentType !== "single" &&
-                    !confirm("この購入の頭金・全回分の支払予定を削除しますか？")
-                  )
-                    return;
-                  const next = expenses.filter((_, i) => i !== r.index);
-                  if (save("expenses", next)) {
-                    expenses = next;
-                    renderExpenses();
-                  }
-                },
-                "delete",
-              ),
-            );
-            list.append(row);
-          });
+              else {
+                text.append(
+                  meta(
+                    month
+                      ? "支払日：" +
+                          r.p.paymentDate +
+                          " ／ " +
+                          r.p.number +
+                          " / " +
+                          e.paymentCount +
+                          "回目 ／ 総額 " +
+                          yen(e.amount)
+                      : expensePayDate(e, 0) +
+                          "～" +
+                          expensePayDate(e, e.paymentCount - 1) +
+                          " ／ " +
+                          e.paymentCount +
+                          "回払い",
+                  ),
+                );
+                if (e.paymentType === "loan")
+                  text.append(
+                    meta(
+                      "頭金 " +
+                        yen(e.downPayment) +
+                        " ／ 初月 " +
+                        yen(e.firstPayment) +
+                        (e.paymentCount > 1 ? " ／ 2回目以降 " + yen(e.laterPayment) : ""),
+                    ),
+                  );
+              }
+              row.append(
+                text,
+                button(
+                  "削除",
+                  () => {
+                    if (
+                      e.paymentType !== "single" &&
+                      !confirm("この購入の頭金・全回分の支払予定を削除しますか？")
+                    )
+                      return;
+                    const next = expenses.filter((_, i) => i !== r.index);
+                    if (save("expenses", next)) {
+                      expenses = next;
+                      renderExpenses();
+                    }
+                  },
+                  "delete",
+                ),
+              );
+              makeRecordEditable(row, e.item, () => openExpenseEditor(r.index));
+              list.append(row);
+            });
           group.append(list);
           root.append(group);
         });
@@ -2145,68 +2226,74 @@
         const month = $("incomeMonth").value;
         let total = 0,
           count = 0;
-        incomes.forEach((i, index) => {
-          const payDate = incomePayDate(i);
-          if (month && payDate.slice(0, 7) !== month) return;
-          total += i.amount;
-          count++;
-          const row = el("li"),
-            text = el("div", undefined, "record");
-          text.append(
-            meta("対象日：" + i.date + " ／ 支払日：" + payDate),
-            el("span", i.source + "：" + yen(i.amount)),
-          );
-          if (i.startTime && i.endTime)
+        incomes
+          .map((i, index) => ({ i, index }))
+          .sort((a, b) => a.i.date.localeCompare(b.i.date) || a.index - b.index)
+          .forEach(({ i, index }) => {
+            const payDate = incomePayDate(i);
+            if (month && payDate.slice(0, 7) !== month) return;
+            total += i.amount;
+            count++;
+            const row = el("li"),
+              text = el("div", undefined, "record");
             text.append(
-              meta(
-                i.startTime +
-                  "～" +
-                  (i.nextDay ? "翌日 " : "") +
-                  i.endTime +
-                  " ／ 休憩 " +
-                  i.breakMinutes +
-                  "分",
+              meta("対象日：" + i.date + " ／ 支払日：" + payDate),
+              el("span", i.source + "：" + yen(i.amount)),
+            );
+            if (i.startTime && i.endTime)
+              text.append(
+                meta(
+                  i.startTime +
+                    "～" +
+                    (i.nextDay ? "翌日 " : "") +
+                    i.endTime +
+                    " ／ 休憩 " +
+                    i.breakMinutes +
+                    "分",
+                ),
+              );
+            if (Array.isArray(i.rateDetails)) {
+              i.rateDetails.forEach((d) => {
+                if (
+                  d &&
+                  typeof d.name === "string" &&
+                  Number.isInteger(d.minutes) &&
+                  d.minutes >= 0 &&
+                  positive(d.rate)
+                )
+                  text.append(
+                    meta(d.name + "：" + duration(d.minutes) + " ／ 時給 " + yen(d.rate)),
+                  );
+              });
+            } else if (
+              Number.isInteger(i.normalMinutes) &&
+              Number.isInteger(i.nightMinutes) &&
+              positive(i.hourlyRate) &&
+              positive(i.nightRate)
+            ) {
+              text.append(
+                meta("通常 " + duration(i.normalMinutes) + " ／ 時給 " + yen(i.hourlyRate)),
+                meta("深夜 " + duration(i.nightMinutes) + " ／ 時給 " + yen(i.nightRate)),
+              );
+            } else if (positive(i.hourlyRate) && Number.isFinite(i.workHours))
+              text.append(meta("時給 " + yen(i.hourlyRate) + " × " + i.workHours + "時間"));
+            row.append(
+              text,
+              button(
+                "削除",
+                () => {
+                  const next = incomes.filter((_, n) => n !== index);
+                  if (save("incomes", next)) {
+                    incomes = next;
+                    renderIncomes();
+                  }
+                },
+                "delete",
               ),
             );
-          if (Array.isArray(i.rateDetails)) {
-            i.rateDetails.forEach((d) => {
-              if (
-                d &&
-                typeof d.name === "string" &&
-                Number.isInteger(d.minutes) &&
-                d.minutes >= 0 &&
-                positive(d.rate)
-              )
-                text.append(meta(d.name + "：" + duration(d.minutes) + " ／ 時給 " + yen(d.rate)));
-            });
-          } else if (
-            Number.isInteger(i.normalMinutes) &&
-            Number.isInteger(i.nightMinutes) &&
-            positive(i.hourlyRate) &&
-            positive(i.nightRate)
-          ) {
-            text.append(
-              meta("通常 " + duration(i.normalMinutes) + " ／ 時給 " + yen(i.hourlyRate)),
-              meta("深夜 " + duration(i.nightMinutes) + " ／ 時給 " + yen(i.nightRate)),
-            );
-          } else if (positive(i.hourlyRate) && Number.isFinite(i.workHours))
-            text.append(meta("時給 " + yen(i.hourlyRate) + " × " + i.workHours + "時間"));
-          row.append(
-            text,
-            button(
-              "削除",
-              () => {
-                const next = incomes.filter((_, n) => n !== index);
-                if (save("incomes", next)) {
-                  incomes = next;
-                  renderIncomes();
-                }
-              },
-              "delete",
-            ),
-          );
-          $("incomeList").append(row);
-        });
+            makeRecordEditable(row, i.source, () => openIncomeEditor(index));
+            $("incomeList").append(row);
+          });
         $("incomeEmpty").textContent = count ? "" : "表示する収入がありません。";
         $("incomeSum").textContent = yen(total);
         $("incomeTitle").textContent = month ? monthLabel(month) + "の収入" : "全期間の収入";
@@ -2247,6 +2334,7 @@
               breakMinutes: r.breakMinutes,
               nextDay: r.nextDay,
               rateDetails: r.rateDetails,
+              rateSchedule: structuredClone(r.job.rates),
             };
           }
           const paymentDate = incomePayDate(income);
@@ -2598,6 +2686,376 @@
         }
       };
       $("incomeMonth").onchange = renderIncomes;
+
+      // ==========================================================
+      // 登録内容の編集。保存するまでは元のデータを書き換えない。
+      // ==========================================================
+      const editorDialog = document.createElement("dialog");
+      editorDialog.id = "recordEditor";
+      editorDialog.setAttribute("aria-labelledby", "editorTitle");
+      editorDialog.innerHTML = `
+        <form id="editorForm" class="fields">
+          <header>
+            <h2 id="editorTitle"></h2>
+            <p class="message">内容を変更して「変更を保存」を押してください。</p>
+          </header>
+          <div id="editorFields" class="fields"></div>
+          <p id="editorMessage" class="preview" role="status"></p>
+          <footer>
+            <button type="button" id="editorCancel">キャンセル</button>
+            <button type="submit">変更を保存</button>
+          </footer>
+        </form>
+      `;
+      document.body.append(editorDialog);
+      $("editorCancel").onclick = () => editorDialog.close();
+      editorDialog.addEventListener("close", () => {
+        document.body.style.overflow = "";
+      });
+      function editorInput(label, key, type, current, minimum = undefined) {
+        const input = field($("editorFields"), label, key, type, current ?? "");
+        if (minimum !== undefined) input.min = String(minimum);
+        return input;
+      }
+      function editorValue(key) {
+        return value($("editorFields"), key);
+      }
+      function makeRecordEditable(row, title, handler) {
+        row.classList.add("editable-record");
+        const target = row.querySelector(".record");
+        target.tabIndex = 0;
+        target.setAttribute("role", "button");
+        target.setAttribute("aria-label", title + "を編集");
+        target.append(meta("タップして編集"));
+        row.addEventListener("click", (event) => {
+          if (!event.target.closest("button.delete")) handler();
+        });
+        target.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            handler();
+          }
+        });
+      }
+      function startEditor(title, onSave) {
+        $("editorTitle").textContent = title;
+        $("editorFields").textContent = "";
+        $("editorMessage").textContent = "";
+        $("editorForm").onsubmit = (event) => {
+          event.preventDefault();
+          try {
+            if (onSave()) editorDialog.close();
+          } catch (error) {
+            $("editorMessage").textContent = error.message;
+          }
+        };
+      }
+      function showEditor() {
+        document.body.style.overflow = "hidden";
+        editorDialog.showModal();
+      }
+      function refreshAfterEdit() {
+        renderExpenses();
+        renderIncomes();
+        renderOverview();
+      }
+      function openExpenseEditor(index) {
+        const original = expenses[index];
+        startEditor("支出を編集", () => {
+          const changed = { ...original, item: editorValue("editItem").trim() };
+          if (!changed.item) throw Error("内容を入力してください。");
+          if (changed.paymentType === "single") {
+            changed.date = editorValue("editDate");
+            changed.amount = Number(editorValue("editAmount"));
+            if (!validDate(changed.date) || !positive(changed.amount))
+              throw Error("利用日と1円以上の整数金額を確認してください。");
+          } else {
+            changed.purchaseMonth = editorValue("editMonth");
+            changed.paymentCount = Number(editorValue("editCount"));
+            if (!validSchedule(changed.purchaseMonth, changed.paymentCount))
+              throw Error("購入月と1～600回の支払回数を確認してください。");
+            if (changed.paymentType === "installment") {
+              changed.amount = Number(editorValue("editAmount"));
+              if (!positive(changed.amount) || changed.amount < changed.paymentCount)
+                throw Error("総額と支払回数を確認してください。各回を1円以上にします。");
+            } else {
+              changed.downPayment = Number(editorValue("editDown"));
+              changed.firstPayment = Number(editorValue("editFirst"));
+              changed.laterPayment =
+                changed.paymentCount > 1 ? Number(editorValue("editLater")) : 0;
+              if (
+                editorValue("editDown") === "" ||
+                !nonnegative(changed.downPayment) ||
+                !positive(changed.firstPayment) ||
+                (changed.paymentCount > 1 && !positive(changed.laterPayment))
+              )
+                throw Error("頭金は0円以上、各回の金額は1円以上の整数にしてください。");
+              changed.amount =
+                changed.downPayment +
+                changed.firstPayment +
+                changed.laterPayment * (changed.paymentCount - 1);
+              if (!positive(changed.amount)) throw Error("総額が計算できる範囲を超えています。");
+            }
+          }
+          expensePayDate(changed, changed.paymentType === "single" ? 0 : changed.paymentCount - 1);
+          const next = expenses.map((entry, entryIndex) =>
+            entryIndex === index ? changed : entry,
+          );
+          if (!save("expenses", next)) return false;
+          expenses = next;
+          refreshAfterEdit();
+          return true;
+        });
+        $("editorFields").append(
+          el("p", original.category + " / " + TYPES[original.paymentType], "message"),
+        );
+        editorInput("支出の内容", "editItem", "text", original.item);
+        if (original.paymentType === "single") {
+          editorInput("利用日", "editDate", "date", original.date);
+          editorInput("金額（円）", "editAmount", "number", original.amount);
+        } else {
+          editorInput("購入月", "editMonth", "month", original.purchaseMonth);
+          const count = editorInput(
+            "支払回数（頭金を除く）",
+            "editCount",
+            "number",
+            original.paymentCount,
+          );
+          count.max = "600";
+          if (original.paymentType === "installment")
+            editorInput("購入総額（円）", "editAmount", "number", original.amount);
+          else {
+            editorInput("頭金（円）", "editDown", "number", original.downPayment, 0);
+            editorInput("初月支払額（円）", "editFirst", "number", original.firstPayment);
+            const later = editorInput(
+              "2回目以降の支払額（円）",
+              "editLater",
+              "number",
+              original.laterPayment,
+            );
+            const update = () => {
+              later.disabled = Number(count.value) === 1;
+              later.required = !later.disabled;
+            };
+            count.oninput = update;
+            update();
+          }
+          $("editorFields").append(
+            el("p", "保存すると、この購入の全回分の支払予定を再計算します。", "message"),
+          );
+        }
+        showEditor();
+      }
+      // 登録済み時給を優先する。新しい記録には全時間帯の時給を保存する。
+      function editingRateSchedule(income) {
+        if (Array.isArray(income.rateSchedule) && income.rateSchedule.length)
+          return { rates: structuredClone(income.rateSchedule), inferred: false };
+        const job = income.jobId
+          ? jobs.find((job) => job.id === income.jobId)
+          : jobs.find((job) => job.name === income.source);
+        let rates;
+        if (job && job.rates && job.rates.length) rates = structuredClone(job.rates);
+        else if (positive(income.hourlyRate) && positive(income.nightRate))
+          rates = [
+            { name: "通常", amount: income.hourlyRate, start: "05:00", end: "22:00" },
+            { name: "深夜", amount: income.nightRate, start: "22:00", end: "05:00" },
+          ];
+        else if (positive(income.hourlyRate))
+          rates = [{ name: "通常", amount: income.hourlyRate, start: "00:00", end: "00:00" }];
+        else
+          rates = (income.rateDetails || []).map((detail) => ({
+            name: detail.name,
+            amount: detail.rate,
+            start: "00:00",
+            end: "00:00",
+          }));
+        for (const rate of rates) {
+          const saved = (income.rateDetails || []).find((detail) => detail.name === rate.name);
+          if (saved) rate.amount = saved.rate;
+        }
+        return { rates, inferred: true };
+      }
+      function calculateEditedWork(rates, startText, endText, restText, restStartText) {
+        validateRates(rates);
+        const start = minute(startText);
+        let end = minute(endText);
+        if (start === null || end === null || start === end)
+          throw Error("異なる出勤・退勤時刻を入力してください。");
+        if (end < start) end += 1440;
+        const rest = Number(restText);
+        if (restText === "" || !Number.isInteger(rest) || rest < 0 || rest >= end - start)
+          throw Error("休憩は勤務時間より短い0以上の整数分にしてください。");
+        let restStart = null;
+        if (rest > 0) {
+          restStart = minute(restStartText);
+          if (restStart === null) throw Error("休憩開始時刻を入力してください。");
+          if (restStart < start) restStart += 1440;
+          if (restStart + rest > end) throw Error("休憩を勤務時間内に設定してください。");
+        }
+        const details = rates.map((rate) => ({ name: rate.name, rate: rate.amount, minutes: 0 }));
+        for (let current = start; current < end; current++) {
+          if (rest > 0 && current >= restStart && current < restStart + rest) continue;
+          details[rates.findIndex((rate) => inRate(current % 1440, rate))].minutes++;
+        }
+        const numerator = details.reduce(
+          (total, detail) => total + detail.rate * detail.minutes,
+          0,
+        );
+        if (!Number.isSafeInteger(numerator) || !positive(Math.floor(numerator / 60)))
+          throw Error("収入が1円以上になるように確認してください。");
+        return {
+          amount: Math.floor(numerator / 60),
+          nextDay: end >= 1440,
+          rateDetails: details.filter((detail) => detail.minutes > 0),
+        };
+      }
+      function openIncomeEditor(index) {
+        const original = incomes[index];
+        const timed = !!(original.startTime && original.endTime);
+        let timeChanged = false;
+        const rateSetup = timed ? editingRateSchedule(original) : { rates: [] };
+        function readRates() {
+          return rateSetup.rates.map((rate, rateIndex) => ({
+            ...rate,
+            amount: Number(editorValue("editRate" + rateIndex)),
+            start: editorValue("editRateStart" + rateIndex),
+            end: editorValue("editRateEnd" + rateIndex),
+          }));
+        }
+        function recalculate() {
+          timeChanged = true;
+          try {
+            const computed = calculateEditedWork(
+              readRates(),
+              editorValue("editStart"),
+              editorValue("editEnd"),
+              editorValue("editRest"),
+              editorValue("editRestStart"),
+            );
+            $("editorFields").querySelector('[data-field="editAmount"]').value = computed.amount;
+            $("editorMessage").textContent =
+              "勤務時間から再計算：" + yen(computed.amount) + "（必要なら金額を直接調整できます）";
+          } catch (error) {
+            $("editorMessage").textContent = error.message;
+          }
+        }
+        startEditor("収入を編集", () => {
+          const changed = {
+            ...original,
+            date: editorValue("editDate"),
+            amount: Number(editorValue("editAmount")),
+          };
+          if (!validDate(changed.date) || !positive(changed.amount))
+            throw Error("対象日と1円以上の整数金額を確認してください。");
+          if (timed && timeChanged) {
+            const result = calculateEditedWork(
+              readRates(),
+              editorValue("editStart"),
+              editorValue("editEnd"),
+              editorValue("editRest"),
+              editorValue("editRestStart"),
+            );
+            Object.assign(changed, {
+              startTime: editorValue("editStart"),
+              endTime: editorValue("editEnd"),
+              breakMinutes: Number(editorValue("editRest")),
+              breakStart: Number(editorValue("editRest")) > 0 ? editorValue("editRestStart") : "",
+              nextDay: result.nextDay,
+              rateDetails: result.rateDetails,
+              rateSchedule: readRates(),
+            });
+          }
+          incomePayDate(changed);
+          const next = incomes.map((entry, entryIndex) => (entryIndex === index ? changed : entry));
+          if (!save("incomes", next)) return false;
+          incomes = next;
+          refreshAfterEdit();
+          return true;
+        });
+        $("editorFields").append(el("p", original.source, "message"));
+        editorInput("対象日", "editDate", "date", original.date);
+        const amount = editorInput("収入金額（円）", "editAmount", "number", original.amount);
+        if (timed) {
+          const start = editorInput("出勤時間", "editStart", "time", original.startTime);
+          const end = editorInput("退勤時間", "editEnd", "time", original.endTime);
+          const rest = editorInput(
+            "休憩時間（分）",
+            "editRest",
+            "number",
+            original.breakMinutes ?? 0,
+            0,
+          );
+          const restStart = editorInput(
+            "休憩開始時刻",
+            "editRestStart",
+            "time",
+            original.breakStart || "",
+          );
+          const rates = el("details");
+          rates.append(el("summary", "この記録の時給を確認・変更"));
+          if (rateSetup.inferred)
+            $("editorFields").append(
+              el(
+                "p",
+                "旧記録のため、登録時の記録にない時間帯は現在の時給設定を補っています。時間を変更する前に各時給をご確認ください。",
+                "message",
+              ),
+            );
+          const rateFields = el("div", undefined, "fields");
+          rateSetup.rates.forEach((rate, rateIndex) => {
+            const input = field(
+              rateFields,
+              rate.name + "（" + rate.start + "～" + rate.end + "）の時給（円）",
+              "editRate" + rateIndex,
+              "number",
+              rate.amount,
+            );
+            input.oninput = recalculate;
+            const rateStart = field(
+              rateFields,
+              "適用開始時刻",
+              "editRateStart" + rateIndex,
+              "time",
+              rate.start,
+            );
+            const rateEnd = field(
+              rateFields,
+              "適用終了時刻",
+              "editRateEnd" + rateIndex,
+              "time",
+              rate.end,
+            );
+            rateStart.oninput = rateEnd.oninput = recalculate;
+          });
+          rates.append(rateFields);
+          $("editorFields").append(rates, button("勤務時間から再計算", recalculate));
+          const updateRest = () => {
+            const needs = Number(rest.value) > 0;
+            restStart.disabled = !needs;
+            restStart.required = needs;
+          };
+          updateRest();
+          [start, end, rest, restStart].forEach(
+            (input) =>
+              (input.oninput = () => {
+                updateRest();
+                recalculate();
+              }),
+          );
+          amount.oninput = () => {
+            $("editorMessage").textContent =
+              "入力した金額で保存します。勤務時間を再変更すると再計算されます。";
+          };
+          $("editorFields").append(
+            el(
+              "p",
+              "日付・金額だけの変更では、登録済みの時給は再計算しません。勤務時間や時給を変更した場合は再計算します。",
+              "message",
+            ),
+          );
+        }
+        showEditor();
+      }
 
       // 初期表示
       $("expenseDate").value = $("incomeDate").value = today();
