@@ -881,6 +881,53 @@
         font-weight: 650;
         padding: 6px 0;
       }
+
+      /* 職種の並べ替えと収入グループ */
+      .job-row-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 12px;
+        background: var(--green-soft);
+      }
+      .setting-row .job-row-heading {
+        flex: 1 1 120px;
+        min-width: 0;
+        margin: 0;
+        color: var(--green-dark);
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+      .job-row-heading:focus-visible {
+        outline: 2px solid var(--green);
+        outline-offset: 3px;
+      }
+      .job-order-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .job-order-controls button {
+        min-height: 44px;
+        padding: 8px 12px;
+        font-size: 13px;
+        background: white;
+        color: var(--green-dark);
+        border: 1px solid var(--line);
+      }
+      #incomeGroupBreakdown {
+        margin-bottom: 26px;
+      }
+      #incomeGroupBreakdown > div {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      #incomeGroupBreakdown dd {
+        overflow-wrap: anywhere;
+        color: var(--green);
+      }
     </style>
     <!-- ホーム画面用アイコン。HTMLと同じフォルダの画像を参照します。 -->
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261201" />
@@ -1143,8 +1190,11 @@
       <div class="summary">
         <h2 id="incomeTitle"></h2>
         <p class="total">収入合計：<span id="incomeSum">0円</span></p>
-        <h3>職種・収入項目ごとの合計</h3>
         <p id="incomeBreakdownPeriod" class="message"></p>
+        <h3>グループごとの合計</h3>
+        <p class="message">収入設定で同じグループ名を付けた職種を合算します。</p>
+        <dl id="incomeGroupBreakdown" class="income-breakdown"></dl>
+        <h3>職種・収入項目ごとの合計</h3>
         <dl id="incomeBreakdown" class="income-breakdown"></dl>
       </div>
     </section>
@@ -1172,7 +1222,14 @@
         <p class="message">
           収入項目を追加し、「時給で計算」「金額を直接入力」から選べます。直接入力では勤務時間は不要です。時間帯は空き・重複なく24時間をカバーしてください。開始と終了が同じなら24時間適用します。時給変更は新しい記録に適用し、支払日の変更は登録済み記録の集計にも反映します。
         </p>
+        <p class="message">
+          同じグループ名を入力した職種をまとめて集計します。例えば職種a・bに「A」を設定すると、Aの合計を表示します。空欄は未所属です。グループの変更は登録済みの収入にも反映します。
+        </p>
+        <p class="message">
+          各職種の「上へ」「下へ」で表示順を変更できます。職種の選択欄と職種別合計もこの順番になります。変更後は「設定をまとめて保存」を押してください。
+        </p>
         <form id="jobForm" class="form">
+          <datalist id="incomeGroupOptions"></datalist>
           <div id="jobRows"></div>
           <button id="addJob" type="button">収入項目を追加</button
           ><button type="submit">設定をまとめて保存</button>
@@ -1498,7 +1555,15 @@
       }
       // 削除・名称変更後も元の記録の集計日を維持できるよう、設定を控える。
       function preserveIncomePolicies() {
-        const next = incomes.map((i) => ({ ...i, payroll: incomePolicy(i) }));
+        const next = incomes.map((i) => {
+          const job = findIncomeJob(i);
+          return {
+            ...i,
+            ...(job ? { jobId: job.id } : {}),
+            payroll: incomePolicy(i),
+            groupName: incomeGroupName(i),
+          };
+        });
         if (JSON.stringify(next) !== JSON.stringify(incomes)) {
           if (!save("incomes", next))
             throw Error("既存収入の支払日を保護できないため設定変更を中止しました。");
@@ -1918,6 +1983,119 @@
         $("expenseMonth").value = "";
         renderExpenses();
       };
+      // 職種のグループは現在の設定を優先する。削除済みの職種には記録内の控えを使う。
+      function findIncomeJob(income) {
+        return income.jobId
+          ? jobs.find((job) => job.id === income.jobId)
+          : jobs.find((job) => job.name === income.source);
+      }
+      function incomeGroupName(income) {
+        const job = findIncomeJob(income);
+        if (job) return job.groupName || "";
+        return typeof income.groupName === "string" ? income.groupName.trim() : "";
+      }
+
+      // 入力途中の内容を保ったまま、職種の行そのものを上下に移動する。
+      function moveJobRow(row, direction) {
+        const sibling = direction < 0 ? row.previousElementSibling : row.nextElementSibling;
+        if (!sibling) return;
+        if (direction < 0) row.parentElement.insertBefore(row, sibling);
+        else row.parentElement.insertBefore(sibling, row);
+        refreshJobOrderControls();
+        const position = Array.from($("jobRows").children).indexOf(row) + 1;
+        const name = value(row, "jobName").trim() || "新しい収入項目";
+        $("jobMessage").textContent =
+          "「" +
+          name +
+          "」を" +
+          position +
+          "番目に移動しました。「設定をまとめて保存」で確定します。";
+        row.querySelector(".job-row-heading").focus({ preventScroll: true });
+        row.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+      function refreshGroupSuggestions() {
+        const names = new Set();
+        for (const row of $("jobRows").children) {
+          const name = value(row, "groupName").trim();
+          if (name) names.add(name);
+        }
+        $("incomeGroupOptions").textContent = "";
+        for (const name of names) {
+          const option = el("option");
+          option.value = name;
+          $("incomeGroupOptions").append(option);
+        }
+      }
+      function refreshJobOrderControls() {
+        const rows = Array.from($("jobRows").children);
+        rows.forEach((row, index) => {
+          const name = value(row, "jobName").trim() || "新しい収入項目";
+          row.querySelector(".job-row-heading").textContent = index + 1 + ". " + name;
+          const up = row.querySelector('[data-move-job="up"]');
+          const down = row.querySelector('[data-move-job="down"]');
+          up.disabled = index === 0;
+          down.disabled = index === rows.length - 1;
+          up.setAttribute("aria-label", name + "を上へ移動");
+          down.setAttribute("aria-label", name + "を下へ移動");
+        });
+        refreshGroupSuggestions();
+      }
+      function addJobOrderHeader(row) {
+        const header = el("div", undefined, "job-row-header");
+        const heading = el("h3", undefined, "job-row-heading");
+        heading.tabIndex = -1;
+        const controls = el("div", undefined, "job-order-controls");
+        controls.setAttribute("role", "group");
+        controls.setAttribute("aria-label", "職種の表示順");
+        const up = button("↑ 上へ", () => moveJobRow(row, -1));
+        const down = button("↓ 下へ", () => moveJobRow(row, 1));
+        up.dataset.moveJob = "up";
+        down.dataset.moveJob = "down";
+        controls.append(up, down);
+        header.append(heading, controls);
+        row.append(header);
+      }
+
+      // 月の絞り込みは職種別合計と同じ給与支払日を参照する。
+      function renderIncomeGroupTotals() {
+        const root = $("incomeGroupBreakdown");
+        root.textContent = "";
+        const month = $("incomeMonth").value;
+        const groups = new Map();
+        function getGroup(name) {
+          if (!groups.has(name)) groups.set(name, { total: 0, count: 0, members: new Set() });
+          return groups.get(name);
+        }
+        // 最初に所属する職種の順番でグループを表示する。
+        jobs.forEach((job) => getGroup(job.groupName || "").members.add(job.name));
+        getGroup("").members.add("その他");
+        for (const income of incomes) {
+          if (month && incomePayDate(income).slice(0, 7) !== month) continue;
+          const job = findIncomeJob(income);
+          const group = getGroup(incomeGroupName(income));
+          group.members.add(job ? job.name : income.source);
+          group.total += income.amount;
+          group.count++;
+        }
+        // 未所属は末尾にまとめる。
+        const unassigned = groups.get("");
+        groups.delete("");
+        groups.set("", unassigned);
+        for (const [name, group] of groups) {
+          const row = el("div");
+          row.dataset.incomeGroupName = name;
+          const label = el("dt");
+          label.append(
+            el("span", name || "未所属"),
+            el("small", Array.from(group.members).join("・")),
+          );
+          const amount = el("dd");
+          amount.append(el("span", yen(group.total)), el("small", group.count + "件"));
+          row.append(label, amount);
+          root.append(row);
+        }
+      }
+
       // 職種と時給
       const defaultRates = () => [
         { name: "通常", amount: "", start: "05:00", end: "22:00" },
@@ -1997,9 +2175,12 @@
             if (!["hourly", "manual"].includes(mode)) throw Error("収入の種類が正しくありません。");
             if (mode === "hourly") validateRates(rates);
             if (j.payroll) checkPolicy(j.payroll, true);
+            if (j.groupName !== undefined && typeof j.groupName !== "string")
+              throw Error("職種のグループ名が正しくありません。");
             return {
               id: j.id,
               name: j.name.trim(),
+              groupName: (j.groupName || "").trim(),
               mode,
               rates: mode === "manual" ? [] : rates,
               payroll: Object.prototype.hasOwnProperty.call(j, "payroll")
@@ -2033,7 +2214,15 @@
       function addJobRow(j) {
         const row = el("div", undefined, "setting-row");
         row.dataset.id = j.id;
-        field(row, "収入項目名・職種名", "jobName", "text", j.name);
+        addJobOrderHeader(row);
+        const nameInput = field(row, "収入項目名・職種名", "jobName", "text", j.name);
+        nameInput.addEventListener("input", refreshJobOrderControls);
+        const groupInput = field(row, "グループ名（任意）", "groupName", "text", j.groupName || "");
+        groupInput.required = false;
+        groupInput.placeholder = "例：A ／ 同じ名前の職種を合算";
+        groupInput.setAttribute("list", "incomeGroupOptions");
+        groupInput.autocomplete = "off";
+        groupInput.addEventListener("input", refreshGroupSuggestions);
         const mode = choice(
           row,
           "収入の入力方法",
@@ -2070,12 +2259,14 @@
             "この収入項目を削除",
             () => {
               row.remove();
+              refreshJobOrderControls();
               jobDirty();
             },
             "delete",
           ),
         );
         $("jobRows").append(row);
+        refreshJobOrderControls();
       }
       $("addJob").onclick = () => {
         addJobRow({ id: uid(), name: "", rates: defaultRates() });
@@ -2104,14 +2295,23 @@
               }));
               validateRates(rates);
             }
-            next.push({ id: row.dataset.id, name, mode, rates, payroll });
+            next.push({
+              id: row.dataset.id,
+              name,
+              groupName: value(row, "groupName").trim(),
+              mode,
+              rates,
+              payroll,
+            });
           }
           preserveIncomePolicies();
           if (save("jobs", next)) {
             jobs = next;
             updateJobs();
             renderIncomes();
-            $("jobMessage").textContent = "設定を保存しました。支払月を再計算します。";
+            renderOverview();
+            $("jobMessage").textContent =
+              "設定を保存しました。グループ・表示順・支払月を反映しました。";
           }
         } catch (e) {
           $("jobMessage").textContent = "保存できませんでした：" + e.message;
@@ -2291,6 +2491,8 @@
                 "delete",
               ),
             );
+            const groupName = incomeGroupName(i);
+            if (groupName) text.append(meta("グループ：" + groupName));
             makeRecordEditable(row, i.source, () => openIncomeEditor(index));
             $("incomeList").append(row);
           });
@@ -2314,6 +2516,7 @@
             income = {
               jobId: selected ? selected.id : undefined,
               source: selected ? selected.name : "その他",
+              groupName: selected ? selected.groupName || "" : "",
               date,
               amount,
               payroll: selected
@@ -2325,6 +2528,7 @@
             income = {
               jobId: r.job.id,
               source: r.job.name,
+              groupName: r.job.groupName || "",
               payroll: r.job.payroll || legacySettlement.jobs[r.job.id] || null,
               date,
               amount: r.amount,
@@ -2681,8 +2885,10 @@
         renderIncomesBeforeBreakdown();
         try {
           renderIncomeBreakdown();
+          renderIncomeGroupTotals();
         } catch (error) {
           $("incomeBreakdown").textContent = "集計できません：" + error.message;
+          $("incomeGroupBreakdown").textContent = "集計できません：" + error.message;
         }
       };
       $("incomeMonth").onchange = renderIncomes;
