@@ -665,6 +665,150 @@
           }
         }
       }
+
+      /* ==========================================================
+   iPhone / Safari の日付・時刻入力の最小幅とネイティブ装飾を調整
+   ピッカー自体はそのまま利用できる。
+   ========================================================== */
+      .form,
+      .fields,
+      .setting-row,
+      .rate-row,
+      .filter {
+        min-width: 0;
+        max-width: 100%;
+      }
+      input[type="date"],
+      input[type="time"],
+      input[type="month"] {
+        -webkit-appearance: none;
+        appearance: none;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+        min-height: 50px;
+        height: 50px;
+        padding: 12px;
+        line-height: 1.4;
+        text-align: left;
+        overflow: hidden;
+      }
+      input::-webkit-date-and-time-value {
+        min-width: 0;
+        margin: 0;
+        text-align: left;
+      }
+      input::-webkit-datetime-edit {
+        min-width: 0;
+        padding: 0;
+      }
+      .filter input[type="month"] {
+        flex: 1 1 150px;
+        width: 0;
+      }
+      /* スマートフォンでは横長の表を月ごとのカードにする。 */
+      .monthly-cards {
+        display: none;
+      }
+      .month-card {
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--surface);
+      }
+      .month-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        padding-bottom: 14px;
+        margin-bottom: 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .month-card h3 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .month-balance {
+        min-width: 0;
+        text-align: right;
+      }
+      .month-balance small {
+        margin-right: 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .month-balance strong {
+        font-size: 19px;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      .month-card dl {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin: 0;
+      }
+      .month-card dl > div {
+        min-width: 0;
+      }
+      .month-card dt {
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 5px;
+      }
+      .month-card dd {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      .month-card.annual-card {
+        background: var(--green-soft);
+      }
+      .income-breakdown {
+        margin: 0;
+      }
+      .income-breakdown > div {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 12px;
+        padding: 14px 0;
+        border-top: 1px solid var(--line);
+      }
+      .income-breakdown dt {
+        min-width: 0;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .income-breakdown dd {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .income-breakdown small {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 400;
+      }
+      @media (max-width: 600px) {
+        #monthlyTableWrap {
+          display: none;
+        }
+        .monthly-cards {
+          display: grid;
+          gap: 12px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -797,7 +941,8 @@
         <a href="#settings/general">上限額を設定する</a>
       </div>
       <h2>月別の集計</h2>
-      <div class="scroll">
+      <div id="monthlyCards" class="monthly-cards"></div>
+      <div id="monthlyTableWrap" class="scroll">
         <table>
           <caption id="tableCaption"></caption>
           <thead>
@@ -921,6 +1066,9 @@
       <div class="summary">
         <h2 id="incomeTitle"></h2>
         <p class="total">収入合計：<span id="incomeSum">0円</span></p>
+        <h3>職種・収入項目ごとの合計</h3>
+        <p id="incomeBreakdownPeriod" class="message"></p>
+        <dl id="incomeBreakdown" class="income-breakdown"></dl>
       </div>
     </section>
     <section id="settingsPage" hidden>
@@ -955,6 +1103,12 @@
         <p id="jobMessage" class="message" aria-live="polite"></p>
       </section>
       <section id="generalSettingsPage" hidden>
+        <div class="summary">
+          <h2>データのバックアップ</h2>
+          <p class="message">この端末のデータをバックアップファイルに書き出せます。</p>
+          <button id="exportLocalData" type="button">この端末のデータを書き出す</button>
+          <p id="backupResult" class="message" role="status"></p>
+        </div>
         <h2>総合設定</h2>
         <form id="generalForm" class="form">
           <label for="limit">扶養の年間上限額（円）</label
@@ -2309,6 +2463,136 @@
         }
       };
       $("year").onchange = renderOverview;
+
+      document.getElementById("exportLocalData").onclick = function () {
+        try {
+          const data = {};
+          for (const key of Object.values(KEYS)) {
+            const saved = localStorage.getItem(key);
+            if (saved !== null) data[key] = JSON.parse(saved);
+          }
+          const url = URL.createObjectURL(
+            new Blob([JSON.stringify({ format: "money-note-backup", version: 1, data }, null, 2)], {
+              type: "application/json",
+            }),
+          );
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "money-note-backup.json";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          document.getElementById("backupResult").textContent =
+            "バックアップを書き出しました。ファイルを大切に保管してください。";
+        } catch (error) {
+          document.getElementById("backupResult").textContent = "書き出せません：" + error.message;
+        }
+      };
+
+      // ==========================================================
+      // スマートフォン用の月別カード。表と同じ計算結果から作成する。
+      // ==========================================================
+      function refreshMonthlyCards() {
+        const root = $("monthlyCards");
+        root.textContent = "";
+        function addCard(title, income, expense, balanceText, annual = false) {
+          const card = el("article", undefined, "month-card" + (annual ? " annual-card" : ""));
+          const header = el("div", undefined, "month-card-header");
+          const amount = el("div", undefined, "month-balance");
+          const number = Number(balanceText.replace(/[^0-9.-]/g, ""));
+          const balanceValue = el("strong", balanceText);
+          if (number !== 0) balanceValue.classList.add(number > 0 ? "positive" : "negative");
+          amount.append(el("small", "収支"), balanceValue);
+          header.append(el("h3", title), amount);
+          const list = el("dl");
+          for (const [label, valueText] of [
+            ["収入", income],
+            ["支出", expense],
+          ]) {
+            const item = el("div");
+            const valueElement = el("dd", valueText);
+            if (label === "収入") valueElement.classList.add("positive");
+            item.append(el("dt", label), valueElement);
+            list.append(item);
+          }
+          card.append(header, list);
+          root.append(card);
+        }
+        for (const row of $("months").children) {
+          const cells = row.children;
+          addCard(
+            cells[0].textContent,
+            cells[1].textContent,
+            cells[2].textContent,
+            cells[3].textContent,
+          );
+        }
+        if ($("months").children.length > 0) {
+          addCard(
+            "年間合計",
+            $("sumIncome").textContent,
+            $("sumExpense").textContent,
+            $("sumBalance").textContent,
+            true,
+          );
+        }
+      }
+      const renderOverviewBeforeCards = renderOverview;
+      renderOverview = function () {
+        renderOverviewBeforeCards();
+        refreshMonthlyCards();
+      };
+      $("year").onchange = renderOverview;
+
+      // 職種IDを優先して集計し、削除済み・旧形式の記録も残す。
+      function renderIncomeBreakdown() {
+        const root = $("incomeBreakdown");
+        root.textContent = "";
+        const month = $("incomeMonth").value;
+        $("incomeBreakdownPeriod").textContent = month
+          ? monthLabel(month) + "の支払日を基準に集計"
+          : "全期間の収入を集計";
+        const groups = new Map();
+        jobs.forEach((job) => groups.set("job:" + job.id, { name: job.name, total: 0, count: 0 }));
+        groups.set("other", { name: "その他", total: 0, count: 0 });
+        for (const income of incomes) {
+          const paymentDate = incomePayDate(income);
+          if (month && paymentDate.slice(0, 7) !== month) continue;
+          const matched = income.jobId
+            ? jobs.find((job) => job.id === income.jobId)
+            : jobs.find((job) => job.name === income.source);
+          const key = income.jobId
+            ? "job:" + income.jobId
+            : matched
+              ? "job:" + matched.id
+              : income.source === "その他"
+                ? "other"
+                : "legacy:" + income.source;
+          if (!groups.has(key))
+            groups.set(key, { name: matched ? matched.name : income.source, total: 0, count: 0 });
+          const group = groups.get(key);
+          group.total += income.amount;
+          group.count++;
+        }
+        for (const [key, group] of groups) {
+          const row = el("div");
+          row.dataset.incomeGroup = key;
+          const name = el("dt", group.name);
+          const amount = el("dd");
+          amount.append(el("span", yen(group.total)), el("small", group.count + "件"));
+          row.append(name, amount);
+          root.append(row);
+        }
+      }
+      const renderIncomesBeforeBreakdown = renderIncomes;
+      renderIncomes = function () {
+        renderIncomesBeforeBreakdown();
+        try {
+          renderIncomeBreakdown();
+        } catch (error) {
+          $("incomeBreakdown").textContent = "集計できません：" + error.message;
+        }
+      };
+      $("incomeMonth").onchange = renderIncomes;
 
       // 初期表示
       $("expenseDate").value = $("incomeDate").value = today();
