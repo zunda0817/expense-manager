@@ -811,22 +811,6 @@
       }
 
       /* タップ編集と、スマートフォン向けの編集ダイアログ */
-      .editable-record {
-        cursor: pointer;
-      }
-      .editable-record .record {
-        flex: 1;
-        padding: 3px 0;
-      }
-      .editable-record .record:focus-visible {
-        outline: 3px solid #82b9a4;
-        outline-offset: 5px;
-        border-radius: 6px;
-      }
-      .editable-record .record > .meta:last-child {
-        color: var(--green);
-        font-size: 11px;
-      }
       #recordEditor {
         width: min(580px, calc(100% - 24px));
         max-width: calc(100% - 24px);
@@ -927,6 +911,258 @@
       #incomeGroupBreakdown dd {
         overflow-wrap: anywhere;
         color: var(--green);
+      }
+      /* 見出しで概要を確認し、必要な項目だけ展開する。 */
+      .fold-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .fold-toolbar button {
+        min-height: 44px;
+        padding: 9px 12px;
+        background: var(--green-soft);
+        color: var(--green-dark);
+        font-size: 12px;
+      }
+      .fold {
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: var(--surface);
+      }
+      .fold > summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, auto) 12px;
+        align-items: center;
+        gap: 10px;
+        padding: 16px;
+        min-height: 64px;
+        list-style: none;
+        cursor: pointer;
+        touch-action: manipulation;
+        border-radius: 14px;
+      }
+      .fold > summary::-webkit-details-marker {
+        display: none;
+      }
+      .fold > summary::marker {
+        content: "";
+      }
+      .fold > summary:focus-visible {
+        outline: 3px solid #82b9a4;
+        outline-offset: 2px;
+      }
+      .fold-copy {
+        min-width: 0;
+      }
+      .fold-title {
+        display: block;
+        overflow-wrap: anywhere;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.5;
+      }
+      .fold-note {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 4px;
+        overflow-wrap: anywhere;
+      }
+      .fold-note:empty {
+        display: none;
+      }
+      .fold-amount {
+        min-width: 0;
+        max-width: 100%;
+        font-size: 16px;
+        font-weight: 700;
+        text-align: right;
+        color: var(--green);
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+      }
+      .fold-chevron {
+        grid-column: -2 / -1;
+        width: 8px;
+        height: 8px;
+        border-right: 2px solid var(--muted);
+        border-bottom: 2px solid var(--muted);
+        transform: rotate(45deg);
+        justify-self: center;
+        transition: transform 0.15s ease;
+      }
+      .fold[open] > summary .fold-chevron {
+        transform: rotate(225deg);
+      }
+      .fold[open] > summary {
+        border-radius: 14px 14px 0 0;
+      }
+      .fold-body {
+        min-width: 0;
+        padding: 0 14px 14px;
+      }
+      .fold.group {
+        margin: 12px 0;
+      }
+      .fold.group > summary {
+        background: var(--green-soft);
+      }
+      .fold.group > .fold-body {
+        padding-top: 4px;
+      }
+      .fold-body > .message {
+        margin: 12px 2px 0;
+      }
+      .record-row {
+        display: block;
+        margin: 10px 0 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+      }
+      .record-fold > summary {
+        padding: 13px;
+      }
+      .record-fold .fold-title {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .record-fold .fold-amount {
+        font-size: 15px;
+      }
+      .record-fold > .fold-body {
+        border-top: 1px solid var(--line);
+        padding: 10px 13px 13px;
+      }
+      .record-fold .record > span:not(.meta) {
+        display: none;
+      }
+      .record-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .record-actions button {
+        min-height: 44px;
+      }
+      .record-actions .edit-button {
+        padding: 9px 12px;
+        background: var(--green-soft);
+        color: var(--green-dark);
+        font-size: 12px;
+      }
+      .setting-row {
+        display: block;
+        margin: 12px 0;
+        padding: 0;
+        border: 0;
+      }
+      .setting-row:last-child {
+        margin-bottom: 12px;
+      }
+      .setting-fold > summary {
+        grid-template-columns: minmax(0, 1fr) 12px;
+      }
+      .setting-fold[open] > summary {
+        background: var(--green-soft);
+      }
+      .setting-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        padding: 16px;
+      }
+      /* display:flexの指定が閉じたdetailsの内容を表示しないようにする。 */
+      .fold:not([open]) > .fold-body {
+        display: none;
+      }
+      .setting-fields > .delete {
+        align-self: flex-end;
+        margin-top: 10px;
+      }
+      .setting-error {
+        color: var(--red);
+        font-size: 12px;
+        margin: 0;
+      }
+      .setting-error:empty {
+        display: none;
+      }
+      @media (max-width: 360px) {
+        .fold > summary {
+          padding: 13px 11px;
+          gap: 8px;
+        }
+        .fold-amount {
+          font-size: 14px;
+        }
+        .record-fold .fold-amount {
+          font-size: 13px;
+        }
+        .fold-body {
+          padding-left: 10px;
+          padding-right: 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fold-chevron {
+          transition: none;
+        }
+      }
+
+      /* 定期購入の設定と、一覧から設定への導線 */
+      .subscription-shortcut {
+        width: 100%;
+        min-height: 48px;
+        margin: 0 0 12px;
+        background: var(--green-soft);
+        color: var(--green-dark);
+        border: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .subscription-badge {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 650;
+        color: var(--green-dark);
+        background: var(--green-soft);
+      }
+      .subscription-actions {
+        margin-top: 12px;
+      }
+      .subscription-actions button {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 12px;
+        color: var(--green-dark);
+        background: var(--green-soft);
+      }
+      #subscriptionSettings {
+        margin-top: 30px;
+        scroll-margin-top: 90px;
+      }
+      .subscription-row {
+        scroll-margin-top: 90px;
+      }
+      .subscription-back {
+        display: inline-block;
+        padding: 12px 0;
+        font-size: 13px;
+      }
+      .subscription-row .setting-fold > summary {
+        grid-template-columns: minmax(0, 1fr) minmax(0, auto) 12px;
+      }
+      #subscriptionSettingsTitle:focus-visible {
+        outline: 2px solid var(--green);
+        outline-offset: 4px;
       }
     </style>
     <!-- ホーム画面用アイコン。HTMLと同じフォルダの画像を参照します。 -->
@@ -1135,8 +1371,22 @@
           全期間を表示
         </button>
       </div>
-      <p class="message">全期間では、将来の支払いを含む登録総額を表示します。</p>
+      <p class="message">
+        全期間では、通常の支出は将来の支払いを含む登録総額、定期購入は今日までの支払分を表示します。未来の定期購入は、表示する月を選ぶと確認できます。
+      </p>
       <h2>支出一覧</h2>
+      <button id="manageSubscriptions" type="button" class="subscription-shortcut">
+        定期購入の追加・削除
+      </button>
+      <p class="message">
+        支払方法をタップして明細を表示します。各明細を展開すると、内訳の確認・編集・削除ができます。
+      </p>
+      <div
+        id="expenseFoldToolbar"
+        class="fold-toolbar"
+        role="group"
+        aria-label="支出一覧の表示"
+      ></div>
       <p id="expenseEmpty" class="message"></p>
       <div id="expenseList"></div>
       <div class="summary">
@@ -1185,8 +1435,17 @@
         </button>
       </div>
       <h2>収入一覧</h2>
+      <p class="message">
+        職種をタップして明細を表示します。各職種の中は対象日の早い順です。各明細を展開すると、内訳の確認・編集・削除ができます。
+      </p>
+      <div
+        id="incomeFoldToolbar"
+        class="fold-toolbar"
+        role="group"
+        aria-label="収入一覧の表示"
+      ></div>
       <p id="incomeEmpty" class="message"></p>
-      <ul id="incomeList"></ul>
+      <div id="incomeList"></div>
       <div class="summary">
         <h2 id="incomeTitle"></h2>
         <p class="total">収入合計：<span id="incomeSum">0円</span></p>
@@ -1210,12 +1469,42 @@
         <p class="message">
           支払方法名と種類を設定します。削除しても登録済みの支出は残ります。支払日設定を変更すると登録済み支出の集計月も更新します。変更前の記録は登録時の名称で表示します。
         </p>
+        <p class="message">支払方法名をタップして、設定を展開・折り畳みできます。</p>
         <form id="methodForm" class="form">
+          <div
+            id="methodFoldToolbar"
+            class="fold-toolbar"
+            role="group"
+            aria-label="支払方法設定の表示"
+          ></div>
           <div id="methodRows"></div>
           <button id="addMethod" type="button">支払方法を追加</button
           ><button type="submit">支出設定を保存</button>
         </form>
         <p id="methodMessage" class="message" aria-live="polite"></p>
+        <section id="subscriptionSettings" aria-labelledby="subscriptionSettingsTitle">
+          <h2 id="subscriptionSettingsTitle" tabindex="-1">定期購入（サブスクなど）</h2>
+          <p class="message">
+            毎月・毎年の定期購入を登録すると、選んだ支払方法の一覧に表示し、支払月の合計に自動で含めます。金額や日付の変更は登録済みの期間にも反映します。
+          </p>
+          <p class="message">
+            過去の支払分を残して終了する場合は「最終利用日」を入力してください。削除して保存すると、その定期購入の全期間の支払予定を一覧・集計から除きます。
+          </p>
+          <form id="subscriptionForm" class="form">
+            <div
+              id="subscriptionFoldToolbar"
+              class="fold-toolbar"
+              role="group"
+              aria-label="定期購入設定の表示"
+            ></div>
+            <p id="subscriptionEmpty" class="message"></p>
+            <div id="subscriptionRows"></div>
+            <button id="addSubscription" type="button">定期購入を追加</button>
+            <button type="submit">定期購入を保存</button>
+          </form>
+          <p id="subscriptionMessage" class="message" role="status"></p>
+          <a class="subscription-back" href="#expenses">支出一覧に戻る</a>
+        </section>
       </section>
       <section id="incomeSettingsPage" hidden>
         <h2>収入設定</h2>
@@ -1226,10 +1515,16 @@
           同じグループ名を入力した職種をまとめて集計します。例えば職種a・bに「A」を設定すると、Aの合計を表示します。空欄は未所属です。グループの変更は登録済みの収入にも反映します。
         </p>
         <p class="message">
-          各職種の「上へ」「下へ」で表示順を変更できます。職種の選択欄と職種別合計もこの順番になります。変更後は「設定をまとめて保存」を押してください。
+          職種名をタップして設定を展開・折り畳みできます。展開した中の「上へ」「下へ」で表示順を変更できます。職種の選択欄と職種別合計もこの順番になります。変更後は「設定をまとめて保存」を押してください。
         </p>
         <form id="jobForm" class="form">
           <datalist id="incomeGroupOptions"></datalist>
+          <div
+            id="jobFoldToolbar"
+            class="fold-toolbar"
+            role="group"
+            aria-label="職種設定の表示"
+          ></div>
           <div id="jobRows"></div>
           <button id="addJob" type="button">収入項目を追加</button
           ><button type="submit">設定をまとめて保存</button>
@@ -1270,6 +1565,7 @@
       const KEYS = {
         settlement: "expense-manager-settlement-settings",
         expenses: "expense-manager-expenses",
+        subscriptions: "expense-manager-subscriptions",
         incomes: "expense-manager-incomes",
         jobs: "expense-manager-job-settings",
         methods: "expense-manager-payment-methods",
@@ -1378,6 +1674,134 @@
         return i;
       }
       const value = (row, name) => row.querySelector('[data-field="' + name + '"]').value;
+      // 展開状態は表示中だけ保持する。収入・支出の保存データには書き込まない。
+      const foldStates = new Map();
+      const recordFoldIds = new WeakMap();
+      function recordFoldId(record) {
+        if (!recordFoldIds.has(record)) recordFoldIds.set(record, uid());
+        return recordFoldIds.get(record);
+      }
+      function copyRecordFoldId(original, changed) {
+        if (recordFoldIds.has(original)) recordFoldIds.set(changed, recordFoldIds.get(original));
+        return changed;
+      }
+      function setFoldOpen(details, open) {
+        details.open = open;
+        foldStates.set(details.dataset.foldState, open);
+      }
+      function createFold(scope, key, title, note = "", amount = "", className = "") {
+        const details = el("details", undefined, "fold " + className);
+        details.dataset.foldScope = scope;
+        details.dataset.foldState = JSON.stringify([scope, key]);
+        details.open = foldStates.get(details.dataset.foldState) || false;
+        const summary = el("summary");
+        const copy = el("span", undefined, "fold-copy");
+        const titleElement = el("span", title, "fold-title");
+        const noteElement = el("span", note, "fold-note");
+        copy.append(titleElement, noteElement);
+        summary.append(copy);
+        if (amount) summary.append(el("span", amount, "fold-amount"));
+        const chevron = el("span", undefined, "fold-chevron");
+        chevron.setAttribute("aria-hidden", "true");
+        summary.append(chevron);
+        const body = el("div", undefined, "fold-body");
+        details.append(summary, body);
+        details.addEventListener("toggle", () => {
+          if (details.isConnected) foldStates.set(details.dataset.foldState, details.open);
+        });
+        return { details, summary, title: titleElement, note: noteElement, body };
+      }
+      function setupFoldToolbar(toolbarId, rootId) {
+        const toolbar = $(toolbarId);
+        toolbar.append(
+          button("すべて展開", () => {
+            $(rootId)
+              .querySelectorAll("details[data-fold-scope]")
+              .forEach((details) => setFoldOpen(details, true));
+          }),
+          button("すべて折り畳む", () => {
+            $(rootId)
+              .querySelectorAll("details[data-fold-scope]")
+              .forEach((details) => setFoldOpen(details, false));
+          }),
+        );
+      }
+      function makeRecordFold(row, kind, record, title, note, amount, onEdit) {
+        const text = row.querySelector(".record");
+        const remove = row.querySelector("button.delete");
+        const fold = createFold(
+          kind + "-record",
+          recordFoldId(record),
+          title,
+          note,
+          yen(amount),
+          "record-fold",
+        );
+        const edit = button("編集", onEdit, "edit-button");
+        edit.setAttribute("aria-label", title + "を編集");
+        const actions = el("div", undefined, "record-actions");
+        actions.append(edit, remove);
+        fold.body.append(text, actions);
+        row.classList.add("record-row");
+        row.replaceChildren(fold.details);
+      }
+      function revealSettingRow(row, message = "") {
+        if (!row) return;
+        row
+          .querySelectorAll("details[data-fold-scope]")
+          .forEach((details) => setFoldOpen(details, true));
+        row.querySelector(".setting-error").textContent = message;
+      }
+      function refreshSettingFold(row, kind) {
+        const title = row.querySelector(".setting-fold > summary .fold-title");
+        const note = row.querySelector(".setting-fold > summary .fold-note");
+        if (!title) return;
+        if (kind === "method") {
+          title.textContent = value(row, "name").trim() || "新しい支払方法";
+          let description = TYPES[value(row, "type")];
+          if (value(row, "policyMode") === "scheduled") {
+            const offset = row.querySelector('[data-field="payOffset"]');
+            description +=
+              "・" + offset.selectedOptions[0].textContent + value(row, "payDay") + "日払い";
+          } else description += "・入力日の月で集計";
+          note.textContent = description;
+        } else {
+          const position = Array.from($("jobRows").children).indexOf(row) + 1;
+          const name = value(row, "jobName").trim() || "新しい収入項目";
+          title.textContent = position + ". " + name;
+          note.textContent =
+            (value(row, "mode") === "manual" ? "金額を直接入力" : "時給で計算") +
+            "・" +
+            (value(row, "groupName").trim()
+              ? "グループ：" + value(row, "groupName").trim()
+              : "未所属");
+        }
+      }
+      function makeSettingFold(row, kind, isNew) {
+        const fold = createFold(kind + "-settings", row.dataset.id, "", "", "", "setting-fold");
+        fold.body.classList.add("setting-fields");
+        fold.body.append(...row.childNodes);
+        fold.body.append(el("p", "", "setting-error"));
+        fold.body.lastChild.setAttribute("role", "alert");
+        row.append(fold.details);
+        if (isNew) setFoldOpen(fold.details, true);
+        row.addEventListener("input", () => refreshSettingFold(row, kind));
+        row.addEventListener("change", () => refreshSettingFold(row, kind));
+      }
+      function revealInvalidSetting(event) {
+        const control = event.target;
+        const row = control.closest(".setting-row");
+        if (!row) return;
+        revealSettingRow(row);
+        for (
+          let parent = control.parentElement;
+          parent && parent !== event.currentTarget;
+          parent = parent.parentElement
+        ) {
+          if (parent.tagName === "DETAILS") parent.open = true;
+        }
+      }
+
       // 給与・支払日の設定。旧追加コードの設定も読み込みます。
       const legacySettlement = load("settlement", { jobs: {}, methods: {} }, (s) => {
         if (!s || !s.jobs || !s.methods) throw Error("支払日設定が正しくありません。");
@@ -1445,6 +1869,9 @@
           : methods.find((m) => m.name === e.category);
         if (m && Object.prototype.hasOwnProperty.call(m, "settlementPolicy"))
           return m.settlementPolicy;
+        // 削除済みの支払方法は、保存済みの「入力日で集計（null）」も尊重する。
+        if (!m && Object.prototype.hasOwnProperty.call(e, "settlementPolicy"))
+          return e.settlementPolicy;
         return (
           e.settlementPolicy ||
           (m && legacySettlement.methods[m.id]) ||
@@ -1557,12 +1984,12 @@
       function preserveIncomePolicies() {
         const next = incomes.map((i) => {
           const job = findIncomeJob(i);
-          return {
+          return copyRecordFoldId(i, {
             ...i,
             ...(job ? { jobId: job.id } : {}),
             payroll: incomePolicy(i),
             groupName: incomeGroupName(i),
-          };
+          });
         });
         if (JSON.stringify(next) !== JSON.stringify(incomes)) {
           if (!save("incomes", next))
@@ -1571,7 +1998,9 @@
         }
       }
       function preserveExpensePolicies() {
-        const next = expenses.map((e) => ({ ...e, settlementPolicy: expensePolicy(e) }));
+        const next = expenses.map((e) =>
+          copyRecordFoldId(e, { ...e, settlementPolicy: expensePolicy(e) }),
+        );
         if (JSON.stringify(next) !== JSON.stringify(expenses)) {
           if (!save("expenses", next))
             throw Error("既存支出の支払日を保護できないため設定変更を中止しました。");
@@ -1632,20 +2061,29 @@
             "delete",
           ),
         );
+        makeSettingFold(row, "method", !m.name.trim());
         $("methodRows").append(row);
+        refreshSettingFold(row, "method");
+        if (!m.name.trim()) row.querySelector('[data-field="name"]').focus();
       }
       $("addMethod").onclick = () => {
         addMethodRow({ id: uid(), name: "", type: "single" });
         methodDirty();
       };
+      $("methodForm").addEventListener("invalid", revealInvalidSetting, true);
       $("methodForm").oninput = methodDirty;
       $("methodForm").onchange = methodDirty;
       $("methodForm").onsubmit = (ev) => {
         ev.preventDefault();
+        let activeRow;
+        $("methodRows")
+          .querySelectorAll(".setting-error")
+          .forEach((message) => (message.textContent = ""));
         try {
           const next = [],
             names = new Set();
           for (const row of $("methodRows").children) {
+            activeRow = row;
             const name = value(row, "name").trim(),
               type = value(row, "type");
             if (!name || names.has(name) || !validType(type))
@@ -1655,13 +2093,17 @@
             next.push({ id: row.dataset.id, name, type, settlementPolicy: policy });
           }
           preserveExpensePolicies();
+          preserveSubscriptionPolicies();
           if (save("methods", next)) {
             methods = next;
             updateMethods();
+            refreshSubscriptionMethods();
             renderExpenses();
+            renderOverview();
             $("methodMessage").textContent = "支出設定を保存しました。支払月を再計算します。";
           }
         } catch (e) {
+          revealSettingRow(activeRow, e.message);
           $("methodMessage").textContent = "保存できませんでした：" + e.message;
         }
       };
@@ -1729,6 +2171,465 @@
           paymentDate: expensePayDate(e, i),
         };
       }
+      // 定期購入は支払予定をその都度計算する。通常の支出へ複製して保存しない。
+      const SUBSCRIPTION_CYCLES = { 1: "毎月（月額）", 12: "毎年（年額）" };
+      const monthNumber = (month) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
+      function subscriptionExpense(plan, date = plan.firstDate) {
+        const method = methods.find((method) => method.id === plan.methodId);
+        return {
+          item: plan.name,
+          methodId: plan.methodId,
+          category: method ? method.name : plan.category,
+          paymentType: "single",
+          amount: plan.amount,
+          date,
+          settlementPolicy: plan.settlementPolicy || null,
+        };
+      }
+      function validateSubscription(plan) {
+        if (
+          !plan ||
+          typeof plan.id !== "string" ||
+          !plan.id ||
+          typeof plan.name !== "string" ||
+          !plan.name.trim() ||
+          !positive(plan.amount) ||
+          ![1, 12].includes(plan.intervalMonths) ||
+          !validDate(plan.firstDate) ||
+          (plan.endDate && (!validDate(plan.endDate) || plan.endDate < plan.firstDate)) ||
+          typeof plan.methodId !== "string" ||
+          !plan.methodId ||
+          typeof plan.category !== "string" ||
+          !plan.category.trim()
+        ) {
+          throw Error("定期購入の名前・整数金額・周期・日付・支払方法を確認してください。");
+        }
+        if (plan.settlementPolicy) checkPolicy(plan.settlementPolicy, false);
+        if (!subscriptionOccurrence(plan, 0))
+          throw Error("初回支払日が対応する年月の範囲を超えています。");
+        return plan;
+      }
+      let subscriptions = load("subscriptions", [], (data) => {
+        const ids = new Set();
+        return requireArray(data).map((plan) => {
+          validateSubscription(plan);
+          if (ids.has(plan.id)) throw Error("定期購入のIDが重複しています。");
+          ids.add(plan.id);
+          return { ...plan, name: plan.name.trim(), endDate: plan.endDate || "" };
+        });
+      });
+      function subscriptionOccurrence(plan, index) {
+        if (!Number.isInteger(index) || index < 0) return null;
+        const month = addMonths(plan.firstDate.slice(0, 7), index * plan.intervalMonths);
+        if (!validMonth(month)) return null;
+        // 31日や2月29日は月末に合わせ、次の回は元の基準日に戻す。
+        const date = dateInMonth(month, Number(plan.firstDate.slice(8, 10)));
+        if (plan.endDate && date > plan.endDate) return null;
+        const expense = subscriptionExpense(plan, date);
+        const policy = expensePolicy(expense);
+        if (policy) {
+          const payMonth = addMonths(month, policy.payOffset);
+          if (!validMonth(payMonth)) return null;
+          if (dateInMonth(payMonth, policy.payDay) < date && !validMonth(addMonths(payMonth, 1)))
+            return null;
+        }
+        return { expense, date, paymentDate: expensePayDate(expense, 0), index };
+      }
+      function subscriptionPaymentsInMonth(plan, month) {
+        const policy = expensePolicy(subscriptionExpense(plan));
+        const estimate = Math.floor(
+          (monthNumber(month) -
+            (policy ? policy.payOffset : 0) -
+            monthNumber(plan.firstDate.slice(0, 7))) /
+            plan.intervalMonths,
+        );
+        const payments = [];
+        // 当月の支払日を過ぎた利用が翌月へ繰り越される場合も含める。
+        for (let index = Math.max(0, estimate - 1); index <= estimate + 1; index++) {
+          const payment = subscriptionOccurrence(plan, index);
+          if (payment && payment.paymentDate.slice(0, 7) === month) payments.push(payment);
+        }
+        return payments;
+      }
+      function subscriptionHistory(plan, cutoff = today()) {
+        const lastUsageMonth =
+          plan.endDate && plan.endDate < cutoff ? plan.endDate.slice(0, 7) : cutoff.slice(0, 7);
+        let low = 0;
+        let high = Math.floor(
+          (monthNumber(lastUsageMonth) - monthNumber(plan.firstDate.slice(0, 7))) /
+            plan.intervalMonths,
+        );
+        let last = null;
+        while (low <= high) {
+          const middle = Math.floor((low + high) / 2);
+          const payment = subscriptionOccurrence(plan, middle);
+          if (payment && payment.paymentDate <= cutoff) {
+            last = payment;
+            low = middle + 1;
+          } else high = middle - 1;
+        }
+        const count = last ? last.index + 1 : 0;
+        const amount = count * plan.amount;
+        if (!nonnegative(amount)) throw Error("定期購入の合計金額が計算できる範囲を超えています。");
+        return { count, amount, last };
+      }
+      function subscriptionMonthTotal(month) {
+        let total = 0;
+        for (const plan of subscriptions)
+          total += subscriptionPaymentsInMonth(plan, month).length * plan.amount;
+        if (!nonnegative(total)) throw Error("定期購入の月合計が計算できる範囲を超えています。");
+        return total;
+      }
+      function subscriptionListRecords(month) {
+        const records = [];
+        subscriptions.forEach((plan) => {
+          if (month) {
+            subscriptionPaymentsInMonth(plan, month).forEach((payment) =>
+              records.push({
+                e: payment.expense,
+                amount: plan.amount,
+                plan,
+                payment,
+                subscription: true,
+                index: expenses.length + records.length,
+              }),
+            );
+          } else {
+            const history = subscriptionHistory(plan);
+            records.push({
+              e: subscriptionExpense(plan),
+              amount: history.amount,
+              plan,
+              history,
+              subscription: true,
+              index: expenses.length + records.length,
+            });
+          }
+        });
+        return records;
+      }
+      function renderSubscriptionRecord(record) {
+        const { plan, payment, history } = record;
+        const key = plan.id + ":" + (payment ? payment.index : "history");
+        const note = payment
+          ? "定期購入・利用日：" + payment.date
+          : "定期購入・" +
+            (plan.intervalMonths === 1 ? "月額 " : "年額 ") +
+            yen(plan.amount) +
+            " ／ 今日まで " +
+            history.count +
+            "回分";
+        const fold = createFold(
+          "subscription-record",
+          key,
+          plan.name,
+          note,
+          yen(record.amount),
+          "record-fold subscription-record",
+        );
+        const row = el("li", undefined, "record-row");
+        row.dataset.subscriptionId = plan.id;
+        fold.body.append(el("span", "定期購入", "subscription-badge"));
+        fold.body.append(
+          meta(SUBSCRIPTION_CYCLES[plan.intervalMonths] + "・1回 " + yen(plan.amount)),
+        );
+        if (payment) {
+          fold.body.append(meta("利用日：" + payment.date + " ／ 支払日：" + payment.paymentDate));
+        } else if (history.count) {
+          const first = subscriptionOccurrence(plan, 0);
+          fold.body.append(
+            meta(
+              "支払期間：" +
+                first.paymentDate +
+                "～" +
+                history.last.paymentDate +
+                " ／ " +
+                history.count +
+                "回分",
+            ),
+          );
+        } else {
+          const first = subscriptionOccurrence(plan, 0);
+          fold.body.append(
+            meta(
+              "初回支払予定：" +
+                first.paymentDate +
+                "（全期間の合計には、今日までの支払分を含めます）",
+            ),
+          );
+        }
+        fold.body.append(
+          meta(
+            "初回利用日：" +
+              plan.firstDate +
+              (plan.endDate ? " ／ 最終利用日：" + plan.endDate : " ／ 終了日の指定なし"),
+          ),
+        );
+        const actions = el("div", undefined, "subscription-actions");
+        actions.append(
+          button("定期購入の設定を開く", () => openSubscriptionSettings(plan.id), "edit-button"),
+        );
+        fold.body.append(actions);
+        row.append(fold.details);
+        return row;
+      }
+      // 支払方法を削除しても、定期購入の直前の名称・支払日設定を控えておく。
+      function preserveSubscriptionPolicies() {
+        if (!readable.subscriptions)
+          throw Error("定期購入を読み込めないため、支払方法の変更を保存できません。");
+        const next = subscriptions.map((plan) => {
+          const expense = subscriptionExpense(plan);
+          return { ...plan, category: expense.category, settlementPolicy: expensePolicy(expense) };
+        });
+        if (JSON.stringify(next) !== JSON.stringify(subscriptions)) {
+          if (!save("subscriptions", next))
+            throw Error("定期購入の設定を保護できないため保存を中止しました。");
+          subscriptions = next;
+        }
+      }
+      function fillSubscriptionMethods(row, preferred) {
+        const select = row.querySelector('[data-field="subscriptionMethod"]');
+        const original = subscriptions.find((plan) => plan.id === row.dataset.id);
+        const previous = preferred === undefined ? select.value : preferred;
+        select.textContent = "";
+        const placeholder = el("option", "一括の支払方法を選択");
+        placeholder.value = "";
+        select.append(placeholder);
+        methods
+          .filter((method) => method.type === "single")
+          .forEach((method) => {
+            const option = el("option", method.name);
+            option.value = method.id;
+            select.append(option);
+          });
+        if (
+          original &&
+          !methods.some((method) => method.id === original.methodId && method.type === "single")
+        ) {
+          const method = methods.find((method) => method.id === original.methodId);
+          const option = el(
+            "option",
+            (method ? method.name : original.category) + "（登録時の一括払いを継続）",
+          );
+          option.value = original.methodId;
+          select.append(option);
+        }
+        select.value = Array.from(select.options).some((option) => option.value === previous)
+          ? previous
+          : "";
+      }
+      function readSubscriptionRow(row) {
+        const original = subscriptions.find((plan) => plan.id === row.dataset.id);
+        const methodId = value(row, "subscriptionMethod");
+        const method = methods.find((method) => method.id === methodId);
+        if (
+          (!method || method.type !== "single") &&
+          (!original || original.methodId !== methodId)
+        ) {
+          throw Error("定期購入には、一括払いの支払方法を選択してください。");
+        }
+        const expense = {
+          methodId,
+          category: method ? method.name : original.category,
+          settlementPolicy: original ? original.settlementPolicy : null,
+        };
+        const plan = {
+          id: row.dataset.id,
+          name: value(row, "subscriptionName").trim(),
+          amount: Number(value(row, "subscriptionAmount")),
+          intervalMonths: Number(value(row, "subscriptionCycle")),
+          firstDate: value(row, "subscriptionFirstDate"),
+          endDate: value(row, "subscriptionEndDate"),
+          methodId,
+          category: expense.category,
+          settlementPolicy: expensePolicy(expense),
+        };
+        validateSubscription(plan);
+        subscriptionHistory(plan);
+        return plan;
+      }
+      function refreshSubscriptionRow(row) {
+        const title = row.querySelector(".setting-fold > summary .fold-title");
+        title.textContent = value(row, "subscriptionName").trim() || "新しい定期購入";
+        const cycle = Number(value(row, "subscriptionCycle"));
+        const amount = Number(value(row, "subscriptionAmount"));
+        row.querySelector(".setting-fold > summary .fold-amount").textContent = positive(amount)
+          ? yen(amount)
+          : "金額未入力";
+        const select = row.querySelector('[data-field="subscriptionMethod"]');
+        row.querySelector(".setting-fold > summary .fold-note").textContent =
+          SUBSCRIPTION_CYCLES[cycle] +
+          "・" +
+          (select.value ? select.selectedOptions[0].textContent : "支払方法未選択");
+        try {
+          const plan = readSubscriptionRow(row);
+          row.querySelector(".subscription-preview").textContent =
+            "初回支払日：" +
+            subscriptionOccurrence(plan, 0).paymentDate +
+            " ／ 支出は支払日の月に集計します。";
+        } catch (error) {
+          row.querySelector(".subscription-preview").textContent = error.message;
+        }
+      }
+      function subscriptionDirty() {
+        $("subscriptionMessage").textContent = "変更後は「定期購入を保存」を押してください。";
+      }
+      function updateSubscriptionEmpty() {
+        $("subscriptionEmpty").textContent = $("subscriptionRows").children.length
+          ? ""
+          : "定期購入は未登録です。下のボタンから追加できます。";
+      }
+      function addSubscriptionRow(plan, isNew = false) {
+        const row = el("div", undefined, "setting-row subscription-row");
+        row.dataset.id = plan.id;
+        const fold = createFold(
+          "subscription-settings",
+          plan.id,
+          plan.name || "新しい定期購入",
+          "",
+          yen(plan.amount || 0),
+          "setting-fold",
+        );
+        fold.body.classList.add("setting-fields");
+        field(fold.body, "サービス名・定期購入品名", "subscriptionName", "text", plan.name);
+        field(fold.body, "1回の支払金額（円）", "subscriptionAmount", "number", plan.amount);
+        choice(
+          fold.body,
+          "購入周期",
+          "subscriptionCycle",
+          SUBSCRIPTION_CYCLES,
+          String(plan.intervalMonths),
+        );
+        choice(fold.body, "支払方法（一括払い）", "subscriptionMethod", {}, "").required = true;
+        field(fold.body, "初回利用日・請求日", "subscriptionFirstDate", "date", plan.firstDate);
+        const end = field(
+          fold.body,
+          "最終利用日（任意・この日までの請求を含む）",
+          "subscriptionEndDate",
+          "date",
+          plan.endDate || "",
+        );
+        end.required = false;
+        fold.body.append(
+          el(
+            "p",
+            "月末など存在しない日付は、その月の末日に合わせます。支払方法の支払日ルールに従って集計します。",
+            "message",
+          ),
+        );
+        fold.body.append(el("p", "", "subscription-preview preview"));
+        fold.body.append(
+          button(
+            "この定期購入を削除",
+            () => {
+              const original = subscriptions.find((saved) => saved.id === plan.id);
+              if (
+                original &&
+                !confirm(
+                  "「" +
+                    original.name +
+                    "」を削除しますか？「定期購入を保存」を押すと、過去・今後の支払予定がすべて一覧と集計から消えます。過去分を残す場合は、削除せず最終利用日を設定してください。",
+                )
+              )
+                return;
+              row.remove();
+              updateSubscriptionEmpty();
+              subscriptionDirty();
+            },
+            "delete",
+          ),
+        );
+        const error = el("p", "", "setting-error");
+        error.setAttribute("role", "alert");
+        fold.body.append(error);
+        row.append(fold.details);
+        $("subscriptionRows").append(row);
+        fillSubscriptionMethods(row, plan.methodId);
+        row.addEventListener("input", () => {
+          refreshSubscriptionRow(row);
+          subscriptionDirty();
+        });
+        row.addEventListener("change", () => {
+          refreshSubscriptionRow(row);
+          subscriptionDirty();
+        });
+        refreshSubscriptionRow(row);
+        updateSubscriptionEmpty();
+        if (isNew) {
+          setFoldOpen(fold.details, true);
+          row.querySelector('[data-field="subscriptionName"]').focus();
+        }
+      }
+      function refreshSubscriptionMethods() {
+        for (const row of $("subscriptionRows").children) {
+          fillSubscriptionMethods(row);
+          refreshSubscriptionRow(row);
+        }
+      }
+      $("addSubscription").onclick = () => {
+        const method = methods.find((method) => method.type === "single");
+        addSubscriptionRow(
+          {
+            id: uid(),
+            name: "",
+            amount: "",
+            intervalMonths: 1,
+            firstDate: today(),
+            endDate: "",
+            methodId: method ? method.id : "",
+          },
+          true,
+        );
+        subscriptionDirty();
+      };
+      $("subscriptionForm").addEventListener("invalid", revealInvalidSetting, true);
+      $("subscriptionForm").onsubmit = (event) => {
+        event.preventDefault();
+        let activeRow;
+        $("subscriptionRows")
+          .querySelectorAll(".setting-error")
+          .forEach((error) => (error.textContent = ""));
+        try {
+          const next = [];
+          for (const row of $("subscriptionRows").children) {
+            activeRow = row;
+            next.push(readSubscriptionRow(row));
+          }
+          if (!save("subscriptions", next)) return;
+          subscriptions = next;
+          $("subscriptionMessage").textContent =
+            "定期購入を保存しました。支出一覧と総合の集計を更新しました。";
+          renderExpenses();
+          renderOverview();
+        } catch (error) {
+          revealSettingRow(activeRow, error.message);
+          $("subscriptionMessage").textContent = "保存できませんでした：" + error.message;
+        }
+      };
+      let subscriptionFocusId = null;
+      function openSubscriptionSettings(id = null) {
+        subscriptionFocusId = id;
+        const route = "#settings/expenses/subscriptions";
+        if (location.hash === route) showPage();
+        else location.hash = route;
+      }
+      function focusSubscriptionSettings() {
+        requestAnimationFrame(() => {
+          const row = subscriptionFocusId
+            ? Array.from($("subscriptionRows").children).find(
+                (row) => row.dataset.id === subscriptionFocusId,
+              )
+            : null;
+          const target = row || $("subscriptionSettingsTitle");
+          if (row) setFoldOpen(row.querySelector(".setting-fold"), true);
+          const focus = row ? row.querySelector("summary") : target;
+          focus.focus({ preventScroll: true });
+          target.scrollIntoView({ block: "start", behavior: "smooth" });
+          subscriptionFocusId = null;
+        });
+      }
+      $("manageSubscriptions").onclick = () => openSubscriptionSettings();
+
       const selectedMethod = () => methods.find((m) => m.id === $("method").value);
       function toggleFields(id, on) {
         $(id).hidden = !on;
@@ -1856,12 +2757,24 @@
           total += amount;
           count++;
         });
+        subscriptionListRecords(month).forEach((record) => {
+          if (!groups.has(record.e.category)) groups.set(record.e.category, []);
+          groups.get(record.e.category).push(record);
+          total += record.amount;
+          count++;
+        });
         groups.forEach((records, name) => {
-          const group = el("div", undefined, "group"),
-            h = el("h3");
-          h.append(el("span", name), el("span", yen(records.reduce((s, r) => s + r.amount, 0))));
-          group.append(h);
-          if (!records.length) group.append(el("p", "支出はありません。", "message"));
+          const fold = createFold(
+            "expense-method",
+            name,
+            name,
+            records.length + "件",
+            yen(records.reduce((sum, record) => sum + record.amount, 0)),
+            "group",
+          );
+          const group = fold.details;
+          group.dataset.paymentMethod = name;
+          if (!records.length) fold.body.append(el("p", "支出はありません。", "message"));
           const list = el("ul");
           records
             .sort((a, b) => {
@@ -1872,6 +2785,10 @@
               );
             })
             .forEach((r) => {
+              if (r.subscription) {
+                list.append(renderSubscriptionRecord(r));
+                return;
+              }
               const e = r.e,
                 row = el("li"),
                 text = el("div", undefined, "record");
@@ -1935,17 +2852,25 @@
                   "delete",
                 ),
               );
-              makeRecordEditable(row, e.item, () => openExpenseEditor(r.index));
+              makeRecordFold(
+                row,
+                "expense",
+                e,
+                e.item,
+                e.paymentType === "single" ? "利用日：" + e.date : "購入月：" + e.purchaseMonth,
+                r.amount,
+                () => openExpenseEditor(r.index),
+              );
               list.append(row);
             });
-          group.append(list);
+          fold.body.append(list);
           root.append(group);
         });
         $("expenseEmpty").textContent = count ? "" : "表示する支出がありません。";
         $("expenseSum").textContent = yen(total);
         $("expenseTitle").textContent = month
           ? monthLabel(month) + "の支出"
-          : "全期間の支出（将来の支払いを含む）";
+          : "全期間の支出（定期購入は今日まで）";
       }
       $("expenseForm").onsubmit = (ev) => {
         ev.preventDefault();
@@ -2031,6 +2956,7 @@
         rows.forEach((row, index) => {
           const name = value(row, "jobName").trim() || "新しい収入項目";
           row.querySelector(".job-row-heading").textContent = index + 1 + ". " + name;
+          refreshSettingFold(row, "job");
           const up = row.querySelector('[data-move-job="up"]');
           const down = row.querySelector('[data-move-job="down"]');
           up.disabled = index === 0;
@@ -2265,20 +3191,28 @@
             "delete",
           ),
         );
+        makeSettingFold(row, "job", !j.name.trim());
         $("jobRows").append(row);
         refreshJobOrderControls();
+        if (!j.name.trim()) nameInput.focus();
       }
       $("addJob").onclick = () => {
         addJobRow({ id: uid(), name: "", rates: defaultRates() });
         jobDirty();
       };
+      $("jobForm").addEventListener("invalid", revealInvalidSetting, true);
       $("jobForm").oninput = jobDirty;
       $("jobForm").onsubmit = (ev) => {
         ev.preventDefault();
+        let activeRow;
+        $("jobRows")
+          .querySelectorAll(".setting-error")
+          .forEach((message) => (message.textContent = ""));
         try {
           const next = [],
             names = new Set();
           for (const row of $("jobRows").children) {
+            activeRow = row;
             const name = value(row, "jobName").trim(),
               mode = value(row, "mode");
             if (!name || name === "その他" || names.has(name))
@@ -2314,6 +3248,7 @@
               "設定を保存しました。グループ・表示順・支払月を反映しました。";
           }
         } catch (e) {
+          revealSettingRow(activeRow, e.message);
           $("jobMessage").textContent = "保存できませんでした：" + e.message;
         }
       };
@@ -2422,8 +3357,19 @@
         }
       }
       function renderIncomes() {
-        $("incomeList").textContent = "";
+        const root = $("incomeList");
+        root.textContent = "";
         const month = $("incomeMonth").value;
+        const groups = new Map();
+        jobs.forEach((job) =>
+          groups.set("job:" + job.id, {
+            name: job.name,
+            groupName: job.groupName || "",
+            records: [],
+            total: 0,
+          }),
+        );
+        groups.set("other", { name: "その他", groupName: "", records: [], total: 0 });
         let total = 0,
           count = 0;
         incomes
@@ -2432,8 +3378,35 @@
           .forEach(({ i, index }) => {
             const payDate = incomePayDate(i);
             if (month && payDate.slice(0, 7) !== month) return;
+            const job = findIncomeJob(i);
+            const key = i.jobId
+              ? "job:" + i.jobId
+              : job
+                ? "job:" + job.id
+                : i.source === "その他"
+                  ? "other"
+                  : "legacy:" + i.source;
+            if (!groups.has(key))
+              groups.set(key, {
+                name: i.source,
+                groupName: incomeGroupName(i),
+                records: [],
+                total: 0,
+              });
+            const group = groups.get(key);
+            group.records.push({ i, index, payDate });
+            group.total += i.amount;
             total += i.amount;
             count++;
+          });
+        groups.forEach((group, key) => {
+          const note =
+            group.records.length + "件" + (group.groupName ? "・グループ：" + group.groupName : "");
+          const fold = createFold("income-job", key, group.name, note, yen(group.total), "group");
+          fold.details.dataset.incomeJob = key;
+          const list = el("ul");
+          if (!group.records.length) fold.body.append(el("p", "収入はありません。", "message"));
+          group.records.forEach(({ i, index, payDate }) => {
             const row = el("li"),
               text = el("div", undefined, "record");
             text.append(
@@ -2493,9 +3466,14 @@
             );
             const groupName = incomeGroupName(i);
             if (groupName) text.append(meta("グループ：" + groupName));
-            makeRecordEditable(row, i.source, () => openIncomeEditor(index));
-            $("incomeList").append(row);
+            makeRecordFold(row, "income", i, i.source, "対象日：" + i.date, i.amount, () =>
+              openIncomeEditor(index),
+            );
+            list.append(row);
           });
+          fold.body.append(list);
+          root.append(fold.details);
+        });
         $("incomeEmpty").textContent = count ? "" : "表示する収入がありません。";
         $("incomeSum").textContent = yen(total);
         $("incomeTitle").textContent = month ? monthLabel(month) + "の収入" : "全期間の収入";
@@ -2595,7 +3573,7 @@
           return;
         }
         $("overviewMessage").textContent =
-          readable.expenses && readable.incomes
+          readable.expenses && readable.incomes && readable.subscriptions
             ? ""
             : "一部の収入・支出データを読み込めていないため、集計に不足があります。";
         $("yearTitle").textContent = y + "年の年間集計";
@@ -2609,10 +3587,11 @@
               (s, i) => s + (incomePayDate(i).slice(0, 7) === month ? i.amount : 0),
               0,
             ),
-            expense = expenses.reduce((s, e) => {
-              const p = monthlyPayment(e, month);
-              return s + (p ? p.amount : 0);
-            }, 0);
+            expense =
+              expenses.reduce((s, e) => {
+                const p = monthlyPayment(e, month);
+                return s + (p ? p.amount : 0);
+              }, 0) + subscriptionMonthTotal(month);
           ai += income;
           ae += expense;
           const row = el("tr"),
@@ -2693,6 +3672,13 @@
         });
         document.title = selected[3] + "｜収入・支出管理";
         if (selected[0] === "overview") renderOverview();
+        if (selected[0] === "expenses") renderExpenses();
+        if (
+          selected[0] === "settings" &&
+          sub === "expenses" &&
+          hash.split("/")[2] === "subscriptions"
+        )
+          focusSubscriptionSettings();
       }
       window.addEventListener("hashchange", showPage);
       const originalOverview = renderOverview;
@@ -2926,23 +3912,6 @@
       function editorValue(key) {
         return value($("editorFields"), key);
       }
-      function makeRecordEditable(row, title, handler) {
-        row.classList.add("editable-record");
-        const target = row.querySelector(".record");
-        target.tabIndex = 0;
-        target.setAttribute("role", "button");
-        target.setAttribute("aria-label", title + "を編集");
-        target.append(meta("タップして編集"));
-        row.addEventListener("click", (event) => {
-          if (!event.target.closest("button.delete")) handler();
-        });
-        target.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            handler();
-          }
-        });
-      }
       function startEditor(title, onSave) {
         $("editorTitle").textContent = title;
         $("editorFields").textContent = "";
@@ -3004,6 +3973,7 @@
             }
           }
           expensePayDate(changed, changed.paymentType === "single" ? 0 : changed.paymentCount - 1);
+          copyRecordFoldId(original, changed);
           const next = expenses.map((entry, entryIndex) =>
             entryIndex === index ? changed : entry,
           );
@@ -3172,6 +4142,7 @@
             });
           }
           incomePayDate(changed);
+          copyRecordFoldId(original, changed);
           const next = incomes.map((entry, entryIndex) => (entryIndex === index ? changed : entry));
           if (!save("incomes", next)) return false;
           incomes = next;
@@ -3263,12 +4234,20 @@
         showEditor();
       }
 
+      setupFoldToolbar("expenseFoldToolbar", "expenseList");
+      setupFoldToolbar("incomeFoldToolbar", "incomeList");
+      setupFoldToolbar("methodFoldToolbar", "methodRows");
+      setupFoldToolbar("jobFoldToolbar", "jobRows");
+      setupFoldToolbar("subscriptionFoldToolbar", "subscriptionRows");
+
       // 初期表示
       $("expenseDate").value = $("incomeDate").value = today();
       $("purchaseMonth").value = today().slice(0, 7);
       $("year").value = new Date().getFullYear();
       methods.forEach(addMethodRow);
       jobs.forEach(addJobRow);
+      subscriptions.forEach((plan) => addSubscriptionRow(plan));
+      updateSubscriptionEmpty();
       updateMethods();
       updateJobs();
       renderExpenses();
