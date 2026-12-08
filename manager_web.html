@@ -1271,6 +1271,46 @@
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
+
+      /* 月別の比較は、すべての画面幅で開閉できるカードを使う。 */
+      #monthlyCards {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+      .month-fold {
+        padding: 0;
+      }
+      .month-fold > summary {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 12px;
+      }
+      .month-fold .fold-title {
+        font-size: 16px;
+      }
+      .month-fold .fold-amount {
+        font-size: 16px;
+      }
+      .month-fold > .fold-body {
+        border-top: 1px solid var(--line);
+        padding: 14px 16px 16px;
+      }
+      .month-fold .salary-month-status {
+        margin: 0 0 14px;
+      }
+      .month-fold dl {
+        gap: 16px;
+      }
+      #actualGroupBreakdown > div {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      #actualGroupBreakdown dd {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 360px) {
+        .month-fold .fold-amount {
+          font-size: 14px;
+        }
+      }
     </style>
     <!-- ホーム画面用アイコン。HTMLと同じフォルダの画像を参照します。 -->
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261201" />
@@ -1439,10 +1479,16 @@
       </div>
       <h2>月別の給与・支出</h2>
       <p class="message">
-        実際の給与が未登録の月は「未登録」と表示します。0円を登録した月とは区別します。
+        月の見出しをタップすると、給与・支出・収支の詳細を展開・折り畳みできます。実際の給与が未登録の月は「未登録」と表示し、0円の登録と区別します。
       </p>
+      <div
+        id="overviewFoldToolbar"
+        class="fold-toolbar"
+        role="group"
+        aria-label="月別比較の表示"
+      ></div>
       <div id="monthlyCards" class="monthly-cards"></div>
-      <div id="monthlyTableWrap" class="scroll">
+      <div id="monthlyTableWrap" class="scroll" hidden>
         <table>
           <caption id="tableCaption"></caption>
           <thead>
@@ -1612,13 +1658,17 @@
       <section id="actualSalaryPage" hidden>
         <h2>実際の給与の登録</h2>
         <p class="message">
-          実際に支払われた給与の支払日と金額を入力します。入力した支払日の月へそのまま計上します。推定給与と比較する金額の基準をそろえて入力してください。
+          選択したグループ全体の実際の給与額を、支払日ごとに入力します。入力した支払日の月へそのまま計上します。推定給与と比較する金額の基準をそろえて入力してください。
+        </p>
+        <p class="message">
+          グループ名は<a href="#settings/incomes">収入設定</a
+          >で設定します。同じグループ名の職種をまとめて登録できます。グループ未設定分は「未所属」を選択してください。
         </p>
         <form id="actualIncomeForm" class="form">
           <label for="actualDate">実際の支払日</label>
           <input id="actualDate" type="date" required />
-          <label for="actualJob">職種・収入項目</label>
-          <select id="actualJob" required></select>
+          <label for="actualGroup">給与をまとめて登録するグループ</label>
+          <select id="actualGroup" required></select>
           <label for="actualAmount">実際の給与額（円）</label>
           <input
             id="actualAmount"
@@ -1640,7 +1690,7 @@
         </div>
         <h2>実際の給与一覧</h2>
         <p class="message">
-          職種ごとに実際の支払日が早い順で表示します。明細を展開すると編集・削除できます。推定給与とは別の記録として保存します。
+          グループごとに実際の支払日が早い順で表示します。明細を展開すると、グループ・金額・日付の編集や削除ができます。推定給与とは別の記録として保存します。
         </p>
         <div
           id="actualFoldToolbar"
@@ -1648,6 +1698,9 @@
           role="group"
           aria-label="実際の給与一覧の表示"
         ></div>
+        <p id="actualLegacyNotice" class="message" hidden>
+          以前の職種ごとの記録も、グループごとにまとめて表示しています。登録した金額・支払日・件数は引き継ぎ、明細内に旧職種名を表示します。
+        </p>
         <p id="actualIncomeEmpty" class="message"></p>
         <div id="actualIncomeList"></div>
         <div class="summary">
@@ -1656,8 +1709,6 @@
           <p id="actualBreakdownPeriod" class="message"></p>
           <h3>グループごとの合計</h3>
           <dl id="actualGroupBreakdown" class="income-breakdown"></dl>
-          <h3>職種・収入項目ごとの合計</h3>
-          <dl id="actualIncomeBreakdown" class="income-breakdown"></dl>
         </div>
       </section>
     </section>
@@ -1716,7 +1767,7 @@
           収入項目を追加し、「時給で計算」「金額を直接入力」から選べます。直接入力では勤務時間は不要です。時間帯は空き・重複なく24時間をカバーしてください。開始と終了が同じなら24時間適用します。時給変更は新しい推定給与に適用し、給与支払日の変更は登録済みの推定給与の集計にも反映します。実際の給与は入力した支払日を維持します。
         </p>
         <p class="message">
-          同じグループ名を入力した職種をまとめて集計します。例えば職種a・bに「A」を設定すると、Aの合計を表示します。空欄は未所属です。グループの変更は登録済みの収入にも反映します。
+          同じグループ名を入力した職種をまとめて集計します。例えば職種a・bに「A」を設定すると、Aの合計を表示します。空欄は未所属です。グループの変更は登録済みの推定給与にも反映します。実際の給与は記録したグループを維持し、実際の給与の編集画面で変更できます。
         </p>
         <p class="message">
           職種名をタップして設定を展開・折り畳みできます。展開した中の「上へ」「下へ」で表示順を変更できます。職種の選択欄と職種別合計もこの順番になります。変更後は「設定をまとめて保存」を押してください。
@@ -3467,9 +3518,30 @@
         });
         return a;
       });
-      // 推定給与とは別に、実際に支払われた給与を保存する。
+      // 実際の給与は、支払時のグループを記録する。
+      // 職種単位の旧データも、金額・日付・件数を変えずにグループ表示へ移行する。
+      const actualGroupKey = (name) => (name ? "group:" + name : "ungrouped");
+      const actualGroupLabel = (name) => name || "未所属";
+      let actualGroupMigrationNeeded = false;
+      function normalizeActualGroupEntry(income) {
+        const groupName = (
+          income.entryType === "group" ? income.groupName || "" : incomeGroupName(income)
+        ).trim();
+        const { jobId, ...remaining } = income;
+        const normalized = {
+          ...remaining,
+          entryType: "group",
+          groupName,
+          source: actualGroupLabel(groupName),
+        };
+        if (income.entryType !== "group" && !normalized.legacySource)
+          normalized.legacySource = income.source;
+        if (jobId !== undefined && normalized.legacyJobId === undefined)
+          normalized.legacyJobId = jobId;
+        return normalized;
+      }
       let actualIncomes = load("actualIncomes", [], (data) => {
-        requireArray(data).forEach((income) => {
+        return requireArray(data).map((income) => {
           if (
             !income ||
             typeof income.source !== "string" ||
@@ -3477,89 +3549,94 @@
             !validDate(income.date) ||
             !nonnegative(income.amount) ||
             (income.memo !== undefined && typeof income.memo !== "string") ||
-            (income.groupName !== undefined && typeof income.groupName !== "string")
+            (income.groupName !== undefined && typeof income.groupName !== "string") ||
+            (income.legacySource !== undefined && typeof income.legacySource !== "string") ||
+            (income.entryType !== undefined && income.entryType !== "group")
           ) {
             throw Error("実際の給与の保存データが正しくありません。");
           }
+          const normalized = normalizeActualGroupEntry(income);
+          if (JSON.stringify(normalized) !== JSON.stringify(income))
+            actualGroupMigrationNeeded = true;
+          return normalized;
         });
-        return data;
       });
       function totalMoney(items, readAmount = (item) => item.amount) {
         const total = items.reduce((sum, item) => sum + readAmount(item), 0);
         if (!nonnegative(total)) throw Error("合計金額が計算できる範囲を超えています。");
         return total;
       }
-      function actualIncomeGroups(month) {
+      function actualGroupChoices() {
         const groups = new Map();
-        jobs.forEach((job) =>
-          groups.set("job:" + job.id, { name: job.name, records: [], total: 0 }),
-        );
-        groups.set("other", { name: "その他", records: [], total: 0 });
-        actualIncomes
-          .map((income, index) => ({ income, index }))
-          .sort((a, b) => a.income.date.localeCompare(b.income.date) || a.index - b.index)
-          .forEach((record) => {
-            const income = record.income;
-            // 実績は入力された支払日をそのまま参照し、締日からの再計算はしない。
-            if (month && income.date.slice(0, 7) !== month) return;
-            const job = findIncomeJob(income);
-            const key = income.jobId
-              ? "job:" + income.jobId
-              : job
-                ? "job:" + job.id
-                : income.source === "その他"
-                  ? "other"
-                  : "legacy:" + income.source;
-            if (!groups.has(key)) groups.set(key, { name: income.source, records: [], total: 0 });
-            groups.get(key).records.push(record);
-          });
-        for (const group of groups.values())
-          group.total = totalMoney(group.records, (record) => record.income.amount);
+        jobs.forEach((job) => {
+          const name = (job.groupName || "").trim();
+          if (name) groups.set(actualGroupKey(name), { name, current: true });
+        });
+        actualIncomes.forEach((income) => {
+          const name = income.groupName;
+          if (name && !groups.has(actualGroupKey(name)))
+            groups.set(actualGroupKey(name), { name, current: false });
+        });
+        groups.set("ungrouped", { name: "", current: true });
         return groups;
       }
-      function updateActualJobs() {
-        const previous = $("actualJob").value;
-        $("actualJob").textContent = "";
-        for (const job of jobs) {
-          const option = el("option", job.name);
-          option.value = job.id;
-          $("actualJob").append(option);
+      function populateActualGroupSelect(select, selected = select.value) {
+        select.textContent = "";
+        for (const [key, group] of actualGroupChoices()) {
+          const option = el(
+            "option",
+            actualGroupLabel(group.name) + (group.current ? "" : "（過去の記録）"),
+          );
+          option.value = key;
+          select.append(option);
         }
-        const other = el("option", "その他");
-        other.value = "other";
-        $("actualJob").append(other);
-        if (previous === "other" || jobs.some((job) => job.id === previous))
-          $("actualJob").value = previous;
+        if (Array.from(select.options).some((option) => option.value === selected))
+          select.value = selected;
+      }
+      function updateActualGroups() {
+        populateActualGroupSelect($("actualGroup"));
+      }
+      function selectedActualGroup(select) {
+        const group = actualGroupChoices().get(select.value);
+        if (!group) throw Error("実際の給与を登録するグループを選択してください。");
+        return group.name;
+      }
+      function saveActualGroupEntries(next) {
+        totalMoney(next);
+        if (!save("actualIncomes", next)) return false;
+        actualIncomes = next;
+        actualGroupMigrationNeeded = false;
+        updateActualGroups();
+        return true;
       }
       function preserveActualIncomeGroups() {
         if (!readable.actualIncomes)
           throw Error("実際の給与を読み込めないため、職種の設定変更を保存できません。");
-        const next = actualIncomes.map((income) => {
-          const job = findIncomeJob(income);
-          return copyRecordFoldId(income, {
-            ...income,
-            ...(job ? { jobId: job.id } : {}),
-            groupName: incomeGroupName(income),
-          });
-        });
-        if (JSON.stringify(next) !== JSON.stringify(actualIncomes)) {
-          if (!save("actualIncomes", next))
-            throw Error("実際の給与のグループを保護できないため、設定変更を中止しました。");
-          actualIncomes = next;
+        // 旧データのグループは、職種設定を変更する前に確定させておく。
+        if (actualGroupMigrationNeeded && !saveActualGroupEntries(actualIncomes)) {
+          throw Error("実際の給与のグループを保護できないため、設定変更を中止しました。");
         }
       }
-      function addActualBreakdown(rootId, groups) {
-        const root = $(rootId);
-        root.textContent = "";
-        for (const [key, group] of groups) {
-          const row = el("div");
-          row.dataset.salaryGroup = key;
-          const label = el("dt", group.name);
-          const amount = el("dd");
-          amount.append(el("span", yen(group.total)), el("small", group.count + "件"));
-          row.append(label, amount);
-          root.append(row);
+      function actualIncomeGroups(month) {
+        const groups = new Map();
+        for (const [key, group] of actualGroupChoices()) {
+          groups.set(key, {
+            name: actualGroupLabel(group.name),
+            current: group.current,
+            records: [],
+            total: 0,
+          });
         }
+        actualIncomes
+          .map((income, index) => ({ income, index }))
+          .sort((a, b) => a.income.date.localeCompare(b.income.date) || a.index - b.index)
+          .forEach((record) => {
+            if (month && record.income.date.slice(0, 7) !== month) return;
+            groups.get(actualGroupKey(record.income.groupName)).records.push(record);
+          });
+        for (const group of groups.values())
+          group.total = totalMoney(group.records, (record) => record.income.amount);
+        return groups;
       }
       function renderActualIncomes() {
         const root = $("actualIncomeList");
@@ -3571,55 +3648,41 @@
         $("actualBreakdownPeriod").textContent = month
           ? monthLabel(month) + "の支払日で集計"
           : "登録済みの支払日で全期間を集計";
+        $("actualLegacyNotice").hidden = !actualIncomes.some((income) => income.legacySource);
         if (!readable.actualIncomes) {
           $("actualIncomeEmpty").textContent =
             "保存データを読み込めませんでした。既存データの上書きは停止しています。";
           $("actualIncomeSum").textContent = "計算できません";
-          $("actualIncomeBreakdown").textContent = "";
           $("actualGroupBreakdown").textContent = "";
           return;
         }
         try {
           const groups = actualIncomeGroups(month);
           const selected = [];
-          const jobTotals = new Map();
-          const groupTotals = new Map();
-          jobs.forEach((job) => {
-            const name = job.groupName || "";
-            if (!groupTotals.has(name))
-              groupTotals.set(name, { name: name || "未所属", total: 0, count: 0 });
-          });
-          if (!groupTotals.has("")) groupTotals.set("", { name: "未所属", total: 0, count: 0 });
+          const breakdown = $("actualGroupBreakdown");
+          breakdown.textContent = "";
           for (const [key, group] of groups) {
-            jobTotals.set(key, {
-              name: group.name,
-              total: group.total,
-              count: group.records.length,
-            });
             const fold = createFold(
-              "actual-job",
+              "actual-group",
               key,
               group.name,
-              group.records.length + "件",
+              group.records.length + "件" + (group.current ? "" : "・過去のグループ"),
               yen(group.total),
               "group",
             );
-            fold.details.dataset.actualJob = key;
+            fold.details.dataset.actualGroup = key;
             const list = el("ul");
             if (!group.records.length)
               fold.body.append(el("p", "実際の給与は未登録です。", "message"));
             group.records.forEach(({ income, index }) => {
               selected.push(income);
-              const groupName = incomeGroupName(income);
-              if (!groupTotals.has(groupName))
-                groupTotals.set(groupName, { name: groupName || "未所属", total: 0, count: 0 });
-              const groupTotal = groupTotals.get(groupName);
-              groupTotal.total += income.amount;
-              groupTotal.count++;
               const row = el("li");
               const text = el("div", undefined, "record");
-              text.append(meta("実際の支払日：" + income.date));
-              if (groupName) text.append(meta("グループ：" + groupName));
+              text.append(
+                meta("実際の支払日：" + income.date),
+                meta("グループ：" + actualGroupLabel(income.groupName)),
+              );
+              if (income.legacySource) text.append(meta("旧登録職種：" + income.legacySource));
               if (income.memo) text.append(el("p", income.memo, "salary-memo message"));
               row.append(
                 text,
@@ -3628,8 +3691,7 @@
                   () => {
                     if (!confirm("この実際の給与の記録を削除しますか？")) return;
                     const next = actualIncomes.filter((_, recordIndex) => recordIndex !== index);
-                    if (!save("actualIncomes", next)) return;
-                    actualIncomes = next;
+                    if (!saveActualGroupEntries(next)) return;
                     renderActualIncomes();
                     renderOverview();
                   },
@@ -3640,7 +3702,7 @@
                 row,
                 "actual-income",
                 income,
-                income.source,
+                actualGroupLabel(income.groupName),
                 "支払日：" + income.date,
                 income.amount,
                 () => openActualIncomeEditor(index),
@@ -3649,19 +3711,19 @@
             });
             fold.body.append(list);
             root.append(fold.details);
+            const summary = el("div");
+            summary.dataset.salaryGroup = key;
+            const amount = el("dd");
+            amount.append(el("span", yen(group.total)), el("small", group.records.length + "件"));
+            summary.append(el("dt", group.name), amount);
+            breakdown.append(summary);
           }
-          const unassigned = groupTotals.get("");
-          groupTotals.delete("");
-          groupTotals.set("", unassigned);
-          addActualBreakdown("actualIncomeBreakdown", jobTotals);
-          addActualBreakdown("actualGroupBreakdown", groupTotals);
           $("actualIncomeSum").textContent = yen(totalMoney(selected));
           $("actualIncomeEmpty").textContent = selected.length
             ? ""
-            : "実際の給与は未登録です。支払日と金額を入力してください。";
+            : "実際の給与は未登録です。グループ・支払日・金額を入力してください。";
         } catch (error) {
           root.textContent = "";
-          $("actualIncomeBreakdown").textContent = "";
           $("actualGroupBreakdown").textContent = "";
           $("actualIncomeSum").textContent = "計算できません";
           $("actualIncomeEmpty").textContent = error.message;
@@ -3670,13 +3732,19 @@
       function openActualIncomeEditor(index) {
         const original = actualIncomes[index];
         startEditor("実際の給与を編集", () => {
-          const date = editorValue("editActualDate");
-          const amountText = editorValue("editActualAmount");
-          const amount = Number(amountText);
+          const date = editorValue("editActualDate"),
+            amountText = editorValue("editActualAmount"),
+            amount = Number(amountText);
           if (!validDate(date) || amountText === "" || !nonnegative(amount))
             throw Error("支払日と0円以上の整数金額を確認してください。");
+          const groupName = selectedActualGroup(
+            $("editorFields").querySelector('[data-field="editActualGroup"]'),
+          );
           const changed = copyRecordFoldId(original, {
             ...original,
+            entryType: "group",
+            groupName,
+            source: actualGroupLabel(groupName),
             date,
             amount,
             memo: editorValue("editActualMemo").trim(),
@@ -3684,14 +3752,14 @@
           const next = actualIncomes.map((income, recordIndex) =>
             recordIndex === index ? changed : income,
           );
-          totalMoney(next);
-          if (!save("actualIncomes", next)) return false;
-          actualIncomes = next;
+          if (!saveActualGroupEntries(next)) return false;
           renderActualIncomes();
           renderOverview();
           return true;
         });
-        $("editorFields").append(el("p", original.source, "message"));
+        const groupSelect = choice($("editorFields"), "グループ", "editActualGroup", {}, "");
+        groupSelect.required = true;
+        populateActualGroupSelect(groupSelect, actualGroupKey(original.groupName));
         editorInput("実際の支払日", "editActualDate", "date", original.date);
         editorInput("実際の給与額（円）", "editActualAmount", "number", original.amount, 0);
         editorInput("メモ（任意）", "editActualMemo", "text", original.memo || "").required = false;
@@ -3700,29 +3768,26 @@
       $("actualIncomeForm").onsubmit = (event) => {
         event.preventDefault();
         try {
-          const date = $("actualDate").value;
-          const amountText = $("actualAmount").value;
-          const amount = Number(amountText);
+          const date = $("actualDate").value,
+            amountText = $("actualAmount").value,
+            amount = Number(amountText);
           if (!validDate(date) || amountText === "" || !nonnegative(amount))
             throw Error("支払日と0円以上の整数金額を確認してください。");
-          const job = jobs.find((job) => job.id === $("actualJob").value);
+          const groupName = selectedActualGroup($("actualGroup"));
           const income = {
-            jobId: job ? job.id : undefined,
-            source: job ? job.name : "その他",
-            groupName: job ? job.groupName || "" : "",
+            entryType: "group",
+            groupName,
+            source: actualGroupLabel(groupName),
             date,
             amount,
             memo: $("actualMemo").value.trim(),
           };
-          const next = [...actualIncomes, income];
-          totalMoney(next);
-          if (!save("actualIncomes", next)) return;
-          actualIncomes = next;
+          if (!saveActualGroupEntries([...actualIncomes, income])) return;
           if ($("actualMonth").value) $("actualMonth").value = date.slice(0, 7);
           $("actualAmount").value = "";
           $("actualMemo").value = "";
           $("actualIncomeMessage").textContent =
-            "実際の給与を登録しました。推定給与と総合ページで比較できます。";
+            "グループの実際の給与を登録しました。総合ページで推定給与と比較できます。";
           renderActualIncomes();
           renderOverview();
         } catch (error) {
@@ -3748,7 +3813,7 @@
         $("job").append(other);
         if (prev === "other" || jobs.some((j) => j.id === prev)) $("job").value = prev;
         updateIncomeFields();
-        updateActualJobs();
+        updateActualGroups();
       }
       function updateBreak() {
         const active = isHourlyIncome() && Number($("breakMinutes").value) > 0;
@@ -4370,24 +4435,30 @@
       // ==========================================================
       // スマートフォン用の月別カード。表と同じ計算結果から作成する。
       // ==========================================================
+      // 月別の詳細は、同じ集計結果から作る折り畳みカードで表示する。
       function refreshMonthlyCards() {
         const root = $("monthlyCards");
         root.textContent = "";
-        function addCard(title, values, count, annual = false) {
-          const card = el("article", undefined, "month-card" + (annual ? " annual-card" : ""));
-          const header = el("div", undefined, "month-card-header");
-          header.append(
-            el("h3", title),
-            el(
-              "span",
-              values[1] === "読込不可"
-                ? "実際の給与を読込不可"
-                : count
-                  ? "実際の給与 " + count + "件"
-                  : "実際の給与は未登録",
-              "salary-month-status",
-            ),
+        function addMonth(key, title, values, count, annual = false) {
+          const note = "推定給与：" + values[0];
+          const fold = createFold(
+            "overview-month",
+            key,
+            title,
+            note,
+            "実際 " + values[1],
+            "month-card month-fold" + (annual ? " annual-card" : ""),
           );
+          fold.details.dataset.overviewMonth = key;
+          if (values[1] === "未登録" || values[1] === "読込不可")
+            fold.summary.querySelector(".fold-amount").classList.add("salary-missing");
+          const status =
+            values[1] === "読込不可"
+              ? "実際の給与を読込不可"
+              : count
+                ? "実際の給与 " + count + "件"
+                : "実際の給与は未登録";
+          fold.body.append(el("p", status, "salary-month-status"));
           const list = el("dl");
           const labels = [
             "推定給与",
@@ -4398,24 +4469,25 @@
             "実際収支",
           ];
           values.forEach((text, index) => {
-            const row = el("div");
-            const amount = el("dd", text);
+            const item = el("div"),
+              amount = el("dd", text);
             if (text === "未登録" || text === "読込不可") amount.classList.add("salary-missing");
             else if ([2, 4, 5].includes(index)) {
               const number = Number(text.replace(/[^0-9.-]/g, ""));
               if (number) amount.classList.add(number > 0 ? "positive" : "negative");
             }
-            row.append(el("dt", labels[index]), amount);
-            list.append(row);
+            item.append(el("dt", labels[index]), amount);
+            list.append(item);
           });
-          card.append(header, list);
-          root.append(card);
+          fold.body.append(list);
+          root.append(fold.details);
         }
         let actualCount = 0;
         for (const row of $("months").children) {
           const count = Number(row.dataset.actualCount);
           actualCount += count;
-          addCard(
+          addMonth(
+            row.dataset.month,
             row.children[0].textContent,
             Array.from(row.children)
               .slice(1)
@@ -4424,7 +4496,8 @@
           );
         }
         if ($("months").children.length)
-          addCard(
+          addMonth(
+            $("year").value + "-annual",
             "年間合計",
             [
               "sumIncome",
@@ -4858,6 +4931,7 @@
       setupFoldToolbar("expenseFoldToolbar", "expenseList");
       setupFoldToolbar("incomeFoldToolbar", "incomeList");
       setupFoldToolbar("actualFoldToolbar", "actualIncomeList");
+      setupFoldToolbar("overviewFoldToolbar", "monthlyCards");
       setupFoldToolbar("methodFoldToolbar", "methodRows");
       setupFoldToolbar("jobFoldToolbar", "jobRows");
       setupFoldToolbar("subscriptionFoldToolbar", "subscriptionRows");
