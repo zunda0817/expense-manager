@@ -1164,6 +1164,113 @@
         outline: 2px solid var(--green);
         outline-offset: 4px;
       }
+
+      /* 推定給与・実際の給与の切り替えと比較 */
+      .salary-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 6px;
+        margin: 0 0 22px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: white;
+      }
+      .salary-nav a {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 46px;
+        padding: 10px;
+        border-radius: 11px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 650;
+        color: var(--muted);
+      }
+      .salary-nav a[aria-current="page"] {
+        background: var(--green-soft);
+        color: var(--green-dark);
+      }
+      .salary-overview-cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .salary-stat {
+        min-width: 0;
+        padding: 18px 15px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+      }
+      .salary-stat p {
+        margin: 0 0 10px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .salary-stat strong {
+        display: block;
+        font-size: clamp(17px, 4.8vw, 25px);
+        font-weight: 700;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+      }
+      .actual-stat {
+        background: var(--green-soft);
+      }
+      .allowance-comparisons {
+        display: grid;
+        gap: 14px;
+        margin: 18px 0;
+      }
+      .allowance-type {
+        min-width: 0;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      .allowance-type h3 {
+        margin: 0 0 10px;
+        font-size: 14px;
+      }
+      .actual-allowance {
+        background: var(--green-soft);
+      }
+      .allowance-remaining {
+        margin: 8px 0;
+        font-size: 19px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+      .salary-memo {
+        margin: 6px 0;
+        overflow-wrap: anywhere;
+      }
+      .salary-month-status {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .salary-missing {
+        color: var(--muted);
+        font-size: 14px !important;
+        font-weight: 500 !important;
+      }
+      #monthlyTableWrap table {
+        min-width: 760px;
+      }
+      #monthlyCards .month-card dd {
+        font-size: 16px;
+      }
+      #actualGroupBreakdown {
+        margin-bottom: 24px;
+      }
+      @media (min-width: 620px) {
+        .allowance-comparisons {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
     </style>
     <!-- ホーム画面用アイコン。HTMLと同じフォルダの画像を参照します。 -->
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261201" />
@@ -1251,56 +1358,89 @@
       >
     </nav>
     <section id="overviewPage" hidden>
-      <h2>お金の流れを確認</h2>
+      <h2>給与と支出を比較</h2>
       <div class="filter">
-        <label for="year">表示する年</label
-        ><input id="year" type="number" min="1" max="9999" step="1" /><button
-          id="thisYear"
-          type="button"
-        >
-          今年を表示
-        </button>
+        <label for="year">表示する年</label>
+        <input id="year" type="number" min="1" max="9999" step="1" />
+        <button id="thisYear" type="button">今年を表示</button>
       </div>
       <p id="overviewMessage" class="message" aria-live="polite"></p>
       <div class="summary overview-summary">
         <h2 id="yearTitle"></h2>
-        <div class="cards">
-          <div class="card">
-            <p>年間収入</p>
+        <div class="salary-overview-cards">
+          <div class="salary-stat">
+            <p>年間の推定給与</p>
             <strong id="annualIncome"></strong>
           </div>
-          <div class="card">
+          <div class="salary-stat actual-stat">
+            <p>年間の実際の給与</p>
+            <strong id="annualActualIncome"></strong>
+          </div>
+          <div class="salary-stat">
+            <p>差額（実際 − 推定）</p>
+            <strong id="annualSalaryDifference"></strong>
+          </div>
+          <div class="salary-stat">
             <p>年間支出</p>
             <strong id="annualExpense"></strong>
           </div>
-          <div class="card">
-            <p>年間収支</p>
+          <div class="salary-stat">
+            <p>推定給与 − 支出</p>
             <strong id="annualBalance"></strong>
           </div>
+          <div class="salary-stat actual-stat">
+            <p>実際の給与 − 支出</p>
+            <strong id="annualActualBalance"></strong>
+          </div>
         </div>
+        <p id="actualYearStatus" class="message"></p>
         <p class="message">
-          給与支払月・支出支払月を基準に集計します。将来の収入・支払予定も含みます。分割・ローンは各月の支払額を集計します。日付未設定の支出は含まれません。
+          推定給与は給与支払設定の月、実際の給与は入力した支払日の月で、それぞれ集計します。実際の給与は登録分の合計です。差額は実際の給与から推定給与を引いた金額です。
+        </p>
+        <p class="message">
+          将来の推定給与・支払予定も含みます。分割・ローン・定期購入は各月の支払額を集計します。日付未設定の支出は含まれません。
         </p>
       </div>
       <div class="summary">
         <h2>扶養上限までの残額</h2>
-        <p id="allowanceLabel"></p>
         <p>設定した年間上限：<strong id="limitDisplay"></strong></p>
-        <p id="remaining" class="total" aria-live="polite"></p>
-        <progress
-          id="allowanceProgress"
-          class="allowance-progress"
-          max="100"
-          value="0"
-          aria-label="設定上限に対する年間収入の割合"
-          hidden
-        ></progress>
+        <div class="allowance-comparisons">
+          <div class="allowance-type">
+            <h3>推定給与を基準にした残額</h3>
+            <p id="allowanceLabel" class="message"></p>
+            <p id="remaining" class="allowance-remaining" aria-live="polite"></p>
+            <progress
+              id="allowanceProgress"
+              class="allowance-progress"
+              max="100"
+              value="0"
+              aria-label="設定上限に対する推定給与の割合"
+              hidden
+            ></progress>
+          </div>
+          <div class="allowance-type actual-allowance">
+            <h3>実際の給与を基準にした残額</h3>
+            <p id="actualAllowanceLabel" class="message"></p>
+            <p id="remainingActual" class="allowance-remaining" aria-live="polite"></p>
+            <progress
+              id="actualAllowanceProgress"
+              class="allowance-progress"
+              max="100"
+              value="0"
+              aria-label="設定上限に対する実際の給与の割合"
+              hidden
+            ></progress>
+          </div>
+        </div>
         <p class="message">
-          登録収入と設定額を比較した目安であり、実際の扶養判定を行うものではありません。
+          それぞれの登録額と設定上限を比較した目安です。実際の給与が未登録の期間は実績合計に含まれません。この表示は実際の扶養判定を行うものではありません。
         </p>
         <a href="#settings/general">上限額を設定する</a>
       </div>
-      <h2>月別の集計</h2>
+      <h2>月別の給与・支出</h2>
+      <p class="message">
+        実際の給与が未登録の月は「未登録」と表示します。0円を登録した月とは区別します。
+      </p>
       <div id="monthlyCards" class="monthly-cards"></div>
       <div id="monthlyTableWrap" class="scroll">
         <table>
@@ -1308,9 +1448,12 @@
           <thead>
             <tr>
               <th scope="col">月</th>
-              <th scope="col">収入</th>
+              <th scope="col">推定給与</th>
+              <th scope="col">実際の給与</th>
+              <th scope="col">差額</th>
               <th scope="col">支出</th>
-              <th scope="col">収支</th>
+              <th scope="col">推定収支</th>
+              <th scope="col">実際収支</th>
             </tr>
           </thead>
           <tbody id="months"></tbody>
@@ -1318,8 +1461,11 @@
             <tr>
               <th scope="row">年間合計</th>
               <td id="sumIncome"></td>
+              <td id="sumActualIncome"></td>
+              <td id="sumSalaryDifference"></td>
               <td id="sumExpense"></td>
               <td id="sumBalance"></td>
+              <td id="sumActualBalance"></td>
             </tr>
           </tfoot>
         </table>
@@ -1395,67 +1541,125 @@
       </div>
     </section>
     <section id="incomesPage" hidden>
-      <h2>収入の登録</h2>
-      <p class="message">
-        職種と時給は「収入設定」で設定します。収入は設定した給与支払日の月に計上します。直接入力の収入も登録できます。
-      </p>
-      <form id="incomeForm" class="form">
-        <label for="incomeDate">勤務日・収入の対象日</label
-        ><input id="incomeDate" type="date" required /><label for="job">職種</label
-        ><select id="job" required></select>
-        <div id="workFields" class="fields">
-          <label for="start">出勤時間</label><input id="start" type="time" step="60" /><label
-            for="end"
-            >退勤時間</label
-          ><input id="end" type="time" step="60" /><label for="breakMinutes">休憩時間（分）</label
-          ><input id="breakMinutes" type="number" min="0" max="1439" step="1" value="0" />
-          <div id="breakFields" class="fields" hidden>
-            <label for="breakStart">休憩開始時刻</label
-            ><input id="breakStart" type="time" step="60" />
+      <h2>収入管理</h2>
+      <nav class="salary-nav" aria-label="給与の種類">
+        <a id="estimatedSalaryLink" href="#incomes/estimated">推定給与</a>
+        <a id="actualSalaryLink" href="#incomes/actual">実際の給与</a>
+      </nav>
+      <section id="estimatedSalaryPage">
+        <h2>推定給与の登録</h2>
+        <p class="message">
+          勤務時間と時給から給与の推定額を計算します。推定給与は設定した給与支払日の月に計上します。直接入力の見込み額も登録できます。これまで登録した収入は、この推定給与として残ります。
+        </p>
+        <form id="incomeForm" class="form">
+          <label for="incomeDate">勤務日・収入の対象日</label
+          ><input id="incomeDate" type="date" required /><label for="job">職種</label
+          ><select id="job" required></select>
+          <div id="workFields" class="fields">
+            <label for="start">出勤時間</label><input id="start" type="time" step="60" /><label
+              for="end"
+              >退勤時間</label
+            ><input id="end" type="time" step="60" /><label for="breakMinutes">休憩時間（分）</label
+            ><input id="breakMinutes" type="number" min="0" max="1439" step="1" value="0" />
+            <div id="breakFields" class="fields" hidden>
+              <label for="breakStart">休憩開始時刻</label
+              ><input id="breakStart" type="time" step="60" />
+            </div>
+            <p class="message">
+              退勤が出勤より早ければ翌日として扱います。勤務は24時間未満、休憩は1回の連続した時間に対応します。1円未満は合計後に切り捨てます。
+            </p>
+            <p id="incomePreview" class="preview" aria-live="polite"></p>
           </div>
-          <p class="message">
-            退勤が出勤より早ければ翌日として扱います。勤務は24時間未満、休憩は1回の連続した時間に対応します。1円未満は合計後に切り捨てます。
-          </p>
-          <p id="incomePreview" class="preview" aria-live="polite"></p>
+          <label for="incomeAmount">推定給与額（円）</label
+          ><input id="incomeAmount" type="number" min="1" step="1" required /><button
+            type="submit"
+            class="green"
+          >
+            推定給与を追加
+          </button>
+        </form>
+        <div class="filter">
+          <label for="incomeMonth">表示する月</label><input id="incomeMonth" type="month" /><button
+            id="allIncomes"
+            type="button"
+          >
+            全期間を表示
+          </button>
         </div>
-        <label for="incomeAmount">収入金額（円）</label
-        ><input id="incomeAmount" type="number" min="1" step="1" required /><button
-          type="submit"
-          class="green"
-        >
-          収入を追加
-        </button>
-      </form>
-      <div class="filter">
-        <label for="incomeMonth">表示する月</label><input id="incomeMonth" type="month" /><button
-          id="allIncomes"
-          type="button"
-        >
-          全期間を表示
-        </button>
-      </div>
-      <h2>収入一覧</h2>
-      <p class="message">
-        職種をタップして明細を表示します。各職種の中は対象日の早い順です。各明細を展開すると、内訳の確認・編集・削除ができます。
-      </p>
-      <div
-        id="incomeFoldToolbar"
-        class="fold-toolbar"
-        role="group"
-        aria-label="収入一覧の表示"
-      ></div>
-      <p id="incomeEmpty" class="message"></p>
-      <div id="incomeList"></div>
-      <div class="summary">
-        <h2 id="incomeTitle"></h2>
-        <p class="total">収入合計：<span id="incomeSum">0円</span></p>
-        <p id="incomeBreakdownPeriod" class="message"></p>
-        <h3>グループごとの合計</h3>
-        <p class="message">収入設定で同じグループ名を付けた職種を合算します。</p>
-        <dl id="incomeGroupBreakdown" class="income-breakdown"></dl>
-        <h3>職種・収入項目ごとの合計</h3>
-        <dl id="incomeBreakdown" class="income-breakdown"></dl>
-      </div>
+        <h2>推定給与一覧</h2>
+        <p class="message">
+          職種をタップして明細を表示します。各職種の中は対象日の早い順です。各明細を展開すると、内訳の確認・編集・削除ができます。
+        </p>
+        <div
+          id="incomeFoldToolbar"
+          class="fold-toolbar"
+          role="group"
+          aria-label="収入一覧の表示"
+        ></div>
+        <p id="incomeEmpty" class="message"></p>
+        <div id="incomeList"></div>
+        <div class="summary">
+          <h2 id="incomeTitle"></h2>
+          <p class="total">推定給与合計：<span id="incomeSum">0円</span></p>
+          <p id="incomeBreakdownPeriod" class="message"></p>
+          <h3>グループごとの合計</h3>
+          <p class="message">収入設定で同じグループ名を付けた職種を合算します。</p>
+          <dl id="incomeGroupBreakdown" class="income-breakdown"></dl>
+          <h3>職種・収入項目ごとの合計</h3>
+          <dl id="incomeBreakdown" class="income-breakdown"></dl>
+        </div>
+      </section>
+      <section id="actualSalaryPage" hidden>
+        <h2>実際の給与の登録</h2>
+        <p class="message">
+          実際に支払われた給与の支払日と金額を入力します。入力した支払日の月へそのまま計上します。推定給与と比較する金額の基準をそろえて入力してください。
+        </p>
+        <form id="actualIncomeForm" class="form">
+          <label for="actualDate">実際の支払日</label>
+          <input id="actualDate" type="date" required />
+          <label for="actualJob">職種・収入項目</label>
+          <select id="actualJob" required></select>
+          <label for="actualAmount">実際の給与額（円）</label>
+          <input
+            id="actualAmount"
+            type="number"
+            min="0"
+            step="1"
+            required
+            placeholder="例：85000"
+          />
+          <label for="actualMemo">メモ（任意）</label>
+          <input id="actualMemo" type="text" placeholder="例：11月勤務分" />
+          <button type="submit">実際の給与を追加</button>
+        </form>
+        <p id="actualIncomeMessage" class="message" role="status"></p>
+        <div class="filter">
+          <label for="actualMonth">表示する支払月</label>
+          <input id="actualMonth" type="month" />
+          <button id="allActualIncomes" type="button">全期間を表示</button>
+        </div>
+        <h2>実際の給与一覧</h2>
+        <p class="message">
+          職種ごとに実際の支払日が早い順で表示します。明細を展開すると編集・削除できます。推定給与とは別の記録として保存します。
+        </p>
+        <div
+          id="actualFoldToolbar"
+          class="fold-toolbar"
+          role="group"
+          aria-label="実際の給与一覧の表示"
+        ></div>
+        <p id="actualIncomeEmpty" class="message"></p>
+        <div id="actualIncomeList"></div>
+        <div class="summary">
+          <h2 id="actualIncomeTitle"></h2>
+          <p class="total">実際の給与合計：<span id="actualIncomeSum">0円</span></p>
+          <p id="actualBreakdownPeriod" class="message"></p>
+          <h3>グループごとの合計</h3>
+          <dl id="actualGroupBreakdown" class="income-breakdown"></dl>
+          <h3>職種・収入項目ごとの合計</h3>
+          <dl id="actualIncomeBreakdown" class="income-breakdown"></dl>
+        </div>
+      </section>
     </section>
     <section id="settingsPage" hidden>
       <h2>設定</h2>
@@ -1509,7 +1713,7 @@
       <section id="incomeSettingsPage" hidden>
         <h2>収入設定</h2>
         <p class="message">
-          収入項目を追加し、「時給で計算」「金額を直接入力」から選べます。直接入力では勤務時間は不要です。時間帯は空き・重複なく24時間をカバーしてください。開始と終了が同じなら24時間適用します。時給変更は新しい記録に適用し、支払日の変更は登録済み記録の集計にも反映します。
+          収入項目を追加し、「時給で計算」「金額を直接入力」から選べます。直接入力では勤務時間は不要です。時間帯は空き・重複なく24時間をカバーしてください。開始と終了が同じなら24時間適用します。時給変更は新しい推定給与に適用し、給与支払日の変更は登録済みの推定給与の集計にも反映します。実際の給与は入力した支払日を維持します。
         </p>
         <p class="message">
           同じグループ名を入力した職種をまとめて集計します。例えば職種a・bに「A」を設定すると、Aの合計を表示します。空欄は未所属です。グループの変更は登録済みの収入にも反映します。
@@ -1550,7 +1754,7 @@
             placeholder="管理したい年間上限額"
           />
           <p class="message">
-            総合ページで選択した年の登録収入と比較します。この設定額は全ての年に共通です。
+            総合ページで選択した年の推定給与と実際の給与を、それぞれこの上限額と比較します。設定額は全ての年に共通です。
           </p>
           <button type="submit">設定を保存</button>
         </form>
@@ -1567,6 +1771,7 @@
         expenses: "expense-manager-expenses",
         subscriptions: "expense-manager-subscriptions",
         incomes: "expense-manager-incomes",
+        actualIncomes: "expense-manager-actual-incomes",
         jobs: "expense-manager-job-settings",
         methods: "expense-manager-payment-methods",
         general: "expense-manager-general-settings",
@@ -1982,6 +2187,7 @@
       }
       // 削除・名称変更後も元の記録の集計日を維持できるよう、設定を控える。
       function preserveIncomePolicies() {
+        preserveActualIncomeGroups();
         const next = incomes.map((i) => {
           const job = findIncomeJob(i);
           return copyRecordFoldId(i, {
@@ -3243,9 +3449,10 @@
             jobs = next;
             updateJobs();
             renderIncomes();
+            renderActualIncomes();
             renderOverview();
             $("jobMessage").textContent =
-              "設定を保存しました。グループ・表示順・支払月を反映しました。";
+              "設定を保存しました。グループ・表示順・推定給与の支払月を反映しました。";
           }
         } catch (e) {
           revealSettingRow(activeRow, e.message);
@@ -3260,6 +3467,274 @@
         });
         return a;
       });
+      // 推定給与とは別に、実際に支払われた給与を保存する。
+      let actualIncomes = load("actualIncomes", [], (data) => {
+        requireArray(data).forEach((income) => {
+          if (
+            !income ||
+            typeof income.source !== "string" ||
+            !income.source.trim() ||
+            !validDate(income.date) ||
+            !nonnegative(income.amount) ||
+            (income.memo !== undefined && typeof income.memo !== "string") ||
+            (income.groupName !== undefined && typeof income.groupName !== "string")
+          ) {
+            throw Error("実際の給与の保存データが正しくありません。");
+          }
+        });
+        return data;
+      });
+      function totalMoney(items, readAmount = (item) => item.amount) {
+        const total = items.reduce((sum, item) => sum + readAmount(item), 0);
+        if (!nonnegative(total)) throw Error("合計金額が計算できる範囲を超えています。");
+        return total;
+      }
+      function actualIncomeGroups(month) {
+        const groups = new Map();
+        jobs.forEach((job) =>
+          groups.set("job:" + job.id, { name: job.name, records: [], total: 0 }),
+        );
+        groups.set("other", { name: "その他", records: [], total: 0 });
+        actualIncomes
+          .map((income, index) => ({ income, index }))
+          .sort((a, b) => a.income.date.localeCompare(b.income.date) || a.index - b.index)
+          .forEach((record) => {
+            const income = record.income;
+            // 実績は入力された支払日をそのまま参照し、締日からの再計算はしない。
+            if (month && income.date.slice(0, 7) !== month) return;
+            const job = findIncomeJob(income);
+            const key = income.jobId
+              ? "job:" + income.jobId
+              : job
+                ? "job:" + job.id
+                : income.source === "その他"
+                  ? "other"
+                  : "legacy:" + income.source;
+            if (!groups.has(key)) groups.set(key, { name: income.source, records: [], total: 0 });
+            groups.get(key).records.push(record);
+          });
+        for (const group of groups.values())
+          group.total = totalMoney(group.records, (record) => record.income.amount);
+        return groups;
+      }
+      function updateActualJobs() {
+        const previous = $("actualJob").value;
+        $("actualJob").textContent = "";
+        for (const job of jobs) {
+          const option = el("option", job.name);
+          option.value = job.id;
+          $("actualJob").append(option);
+        }
+        const other = el("option", "その他");
+        other.value = "other";
+        $("actualJob").append(other);
+        if (previous === "other" || jobs.some((job) => job.id === previous))
+          $("actualJob").value = previous;
+      }
+      function preserveActualIncomeGroups() {
+        if (!readable.actualIncomes)
+          throw Error("実際の給与を読み込めないため、職種の設定変更を保存できません。");
+        const next = actualIncomes.map((income) => {
+          const job = findIncomeJob(income);
+          return copyRecordFoldId(income, {
+            ...income,
+            ...(job ? { jobId: job.id } : {}),
+            groupName: incomeGroupName(income),
+          });
+        });
+        if (JSON.stringify(next) !== JSON.stringify(actualIncomes)) {
+          if (!save("actualIncomes", next))
+            throw Error("実際の給与のグループを保護できないため、設定変更を中止しました。");
+          actualIncomes = next;
+        }
+      }
+      function addActualBreakdown(rootId, groups) {
+        const root = $(rootId);
+        root.textContent = "";
+        for (const [key, group] of groups) {
+          const row = el("div");
+          row.dataset.salaryGroup = key;
+          const label = el("dt", group.name);
+          const amount = el("dd");
+          amount.append(el("span", yen(group.total)), el("small", group.count + "件"));
+          row.append(label, amount);
+          root.append(row);
+        }
+      }
+      function renderActualIncomes() {
+        const root = $("actualIncomeList");
+        root.textContent = "";
+        const month = $("actualMonth").value;
+        $("actualIncomeTitle").textContent = month
+          ? monthLabel(month) + "の実際の給与"
+          : "全期間の実際の給与";
+        $("actualBreakdownPeriod").textContent = month
+          ? monthLabel(month) + "の支払日で集計"
+          : "登録済みの支払日で全期間を集計";
+        if (!readable.actualIncomes) {
+          $("actualIncomeEmpty").textContent =
+            "保存データを読み込めませんでした。既存データの上書きは停止しています。";
+          $("actualIncomeSum").textContent = "計算できません";
+          $("actualIncomeBreakdown").textContent = "";
+          $("actualGroupBreakdown").textContent = "";
+          return;
+        }
+        try {
+          const groups = actualIncomeGroups(month);
+          const selected = [];
+          const jobTotals = new Map();
+          const groupTotals = new Map();
+          jobs.forEach((job) => {
+            const name = job.groupName || "";
+            if (!groupTotals.has(name))
+              groupTotals.set(name, { name: name || "未所属", total: 0, count: 0 });
+          });
+          if (!groupTotals.has("")) groupTotals.set("", { name: "未所属", total: 0, count: 0 });
+          for (const [key, group] of groups) {
+            jobTotals.set(key, {
+              name: group.name,
+              total: group.total,
+              count: group.records.length,
+            });
+            const fold = createFold(
+              "actual-job",
+              key,
+              group.name,
+              group.records.length + "件",
+              yen(group.total),
+              "group",
+            );
+            fold.details.dataset.actualJob = key;
+            const list = el("ul");
+            if (!group.records.length)
+              fold.body.append(el("p", "実際の給与は未登録です。", "message"));
+            group.records.forEach(({ income, index }) => {
+              selected.push(income);
+              const groupName = incomeGroupName(income);
+              if (!groupTotals.has(groupName))
+                groupTotals.set(groupName, { name: groupName || "未所属", total: 0, count: 0 });
+              const groupTotal = groupTotals.get(groupName);
+              groupTotal.total += income.amount;
+              groupTotal.count++;
+              const row = el("li");
+              const text = el("div", undefined, "record");
+              text.append(meta("実際の支払日：" + income.date));
+              if (groupName) text.append(meta("グループ：" + groupName));
+              if (income.memo) text.append(el("p", income.memo, "salary-memo message"));
+              row.append(
+                text,
+                button(
+                  "削除",
+                  () => {
+                    if (!confirm("この実際の給与の記録を削除しますか？")) return;
+                    const next = actualIncomes.filter((_, recordIndex) => recordIndex !== index);
+                    if (!save("actualIncomes", next)) return;
+                    actualIncomes = next;
+                    renderActualIncomes();
+                    renderOverview();
+                  },
+                  "delete",
+                ),
+              );
+              makeRecordFold(
+                row,
+                "actual-income",
+                income,
+                income.source,
+                "支払日：" + income.date,
+                income.amount,
+                () => openActualIncomeEditor(index),
+              );
+              list.append(row);
+            });
+            fold.body.append(list);
+            root.append(fold.details);
+          }
+          const unassigned = groupTotals.get("");
+          groupTotals.delete("");
+          groupTotals.set("", unassigned);
+          addActualBreakdown("actualIncomeBreakdown", jobTotals);
+          addActualBreakdown("actualGroupBreakdown", groupTotals);
+          $("actualIncomeSum").textContent = yen(totalMoney(selected));
+          $("actualIncomeEmpty").textContent = selected.length
+            ? ""
+            : "実際の給与は未登録です。支払日と金額を入力してください。";
+        } catch (error) {
+          root.textContent = "";
+          $("actualIncomeBreakdown").textContent = "";
+          $("actualGroupBreakdown").textContent = "";
+          $("actualIncomeSum").textContent = "計算できません";
+          $("actualIncomeEmpty").textContent = error.message;
+        }
+      }
+      function openActualIncomeEditor(index) {
+        const original = actualIncomes[index];
+        startEditor("実際の給与を編集", () => {
+          const date = editorValue("editActualDate");
+          const amountText = editorValue("editActualAmount");
+          const amount = Number(amountText);
+          if (!validDate(date) || amountText === "" || !nonnegative(amount))
+            throw Error("支払日と0円以上の整数金額を確認してください。");
+          const changed = copyRecordFoldId(original, {
+            ...original,
+            date,
+            amount,
+            memo: editorValue("editActualMemo").trim(),
+          });
+          const next = actualIncomes.map((income, recordIndex) =>
+            recordIndex === index ? changed : income,
+          );
+          totalMoney(next);
+          if (!save("actualIncomes", next)) return false;
+          actualIncomes = next;
+          renderActualIncomes();
+          renderOverview();
+          return true;
+        });
+        $("editorFields").append(el("p", original.source, "message"));
+        editorInput("実際の支払日", "editActualDate", "date", original.date);
+        editorInput("実際の給与額（円）", "editActualAmount", "number", original.amount, 0);
+        editorInput("メモ（任意）", "editActualMemo", "text", original.memo || "").required = false;
+        showEditor();
+      }
+      $("actualIncomeForm").onsubmit = (event) => {
+        event.preventDefault();
+        try {
+          const date = $("actualDate").value;
+          const amountText = $("actualAmount").value;
+          const amount = Number(amountText);
+          if (!validDate(date) || amountText === "" || !nonnegative(amount))
+            throw Error("支払日と0円以上の整数金額を確認してください。");
+          const job = jobs.find((job) => job.id === $("actualJob").value);
+          const income = {
+            jobId: job ? job.id : undefined,
+            source: job ? job.name : "その他",
+            groupName: job ? job.groupName || "" : "",
+            date,
+            amount,
+            memo: $("actualMemo").value.trim(),
+          };
+          const next = [...actualIncomes, income];
+          totalMoney(next);
+          if (!save("actualIncomes", next)) return;
+          actualIncomes = next;
+          if ($("actualMonth").value) $("actualMonth").value = date.slice(0, 7);
+          $("actualAmount").value = "";
+          $("actualMemo").value = "";
+          $("actualIncomeMessage").textContent =
+            "実際の給与を登録しました。推定給与と総合ページで比較できます。";
+          renderActualIncomes();
+          renderOverview();
+        } catch (error) {
+          $("actualIncomeMessage").textContent = error.message;
+        }
+      };
+      $("actualMonth").onchange = renderActualIncomes;
+      $("allActualIncomes").onclick = () => {
+        $("actualMonth").value = "";
+        renderActualIncomes();
+      };
+
       function updateJobs() {
         const prev = $("job").value;
         $("job").textContent = "";
@@ -3273,6 +3748,7 @@
         $("job").append(other);
         if (prev === "other" || jobs.some((j) => j.id === prev)) $("job").value = prev;
         updateIncomeFields();
+        updateActualJobs();
       }
       function updateBreak() {
         const active = isHourlyIncome() && Number($("breakMinutes").value) > 0;
@@ -3476,7 +3952,9 @@
         });
         $("incomeEmpty").textContent = count ? "" : "表示する収入がありません。";
         $("incomeSum").textContent = yen(total);
-        $("incomeTitle").textContent = month ? monthLabel(month) + "の収入" : "全期間の収入";
+        $("incomeTitle").textContent = month
+          ? monthLabel(month) + "の推定給与"
+          : "全期間の推定給与";
       }
       $("incomeForm").onsubmit = (e) => {
         e.preventDefault();
@@ -3565,70 +4043,205 @@
           renderOverview();
         }
       };
-      // 総合ページ。将来の支払予定も、その支払月へ計上します。
+      function salaryDifference(element, amount) {
+        balance(element, amount);
+        if (amount > 0) element.textContent = "+" + yen(amount);
+      }
+      function allowanceComparison(total, readableIncome, remainingId, progressId) {
+        const remaining = $(remainingId),
+          progress = $(progressId);
+        remaining.classList.remove("positive", "negative");
+        progress.hidden = true;
+        if (!readable.general) {
+          remaining.textContent = "上限設定を読み込めませんでした。";
+          return;
+        }
+        if (general.allowanceLimit === null) {
+          remaining.textContent = "総合設定で上限額を設定してください。";
+          return;
+        }
+        if (!readableIncome) {
+          remaining.textContent = "給与を読み込めないため計算できません。";
+          return;
+        }
+        const available = general.allowanceLimit - total;
+        remaining.textContent =
+          available > 0
+            ? "上限まで、あと " + yen(available)
+            : available === 0
+              ? "上限に到達・残り0円"
+              : "上限を " + yen(-available) + " 超過";
+        if (available) remaining.classList.add(available > 0 ? "positive" : "negative");
+        if (general.allowanceLimit > 0) {
+          const percent = (total / general.allowanceLimit) * 100;
+          progress.hidden = false;
+          progress.value = Math.max(0, Math.min(100, percent));
+          progress.setAttribute(
+            "aria-valuetext",
+            "設定上限に対して " + Math.round(percent) + " パーセント",
+          );
+        }
+      }
+      function clearSalaryOverview() {
+        $("months").textContent = "";
+        $("monthlyCards").textContent = "";
+        [
+          "annualIncome",
+          "annualActualIncome",
+          "annualSalaryDifference",
+          "annualExpense",
+          "annualBalance",
+          "annualActualBalance",
+          "sumIncome",
+          "sumActualIncome",
+          "sumSalaryDifference",
+          "sumExpense",
+          "sumBalance",
+          "sumActualBalance",
+          "remaining",
+          "remainingActual",
+          "limitDisplay",
+        ].forEach((id) => {
+          $(id).textContent = "計算できません";
+          $(id).classList.remove("positive", "negative");
+        });
+        ["actualYearStatus", "allowanceLabel", "actualAllowanceLabel"].forEach(
+          (id) => ($(id).textContent = ""),
+        );
+        ["allowanceProgress", "actualAllowanceProgress"].forEach((id) => ($(id).hidden = true));
+      }
+      // 推定給与と実際の給与は別々に合計し、共通の支出とそれぞれ比較する。
       function renderOverview() {
-        const y = Number($("year").value);
-        if ($("year").value === "" || !Number.isInteger(y) || y < 1 || y > 9999) {
+        const year = Number($("year").value);
+        if ($("year").value === "" || !Number.isInteger(year) || year < 1 || year > 9999) {
+          clearSalaryOverview();
           $("overviewMessage").textContent = "年を1～9999の整数で入力してください。";
           return;
         }
+        const actualReadable = readable.actualIncomes;
+        const estimatedReadable = readable.incomes;
+        const expensesReadable = readable.expenses && readable.subscriptions;
         $("overviewMessage").textContent =
-          readable.expenses && readable.incomes && readable.subscriptions
+          actualReadable && estimatedReadable && expensesReadable
             ? ""
-            : "一部の収入・支出データを読み込めていないため、集計に不足があります。";
-        $("yearTitle").textContent = y + "年の年間集計";
-        $("tableCaption").textContent = y + "年の月別収支";
+            : "一部の保存データを読み込めないため、該当する金額は計算できません。";
+        $("yearTitle").textContent = year + "年の年間比較";
+        $("tableCaption").textContent = year + "年の推定給与・実際の給与・支出";
         $("months").textContent = "";
-        let ai = 0,
-          ae = 0;
-        for (let m = 1; m <= 12; m++) {
-          const month = String(y).padStart(4, "0") + "-" + String(m).padStart(2, "0"),
-            income = incomes.reduce(
-              (s, i) => s + (incomePayDate(i).slice(0, 7) === month ? i.amount : 0),
-              0,
-            ),
-            expense =
-              expenses.reduce((s, e) => {
-                const p = monthlyPayment(e, month);
-                return s + (p ? p.amount : 0);
-              }, 0) + subscriptionMonthTotal(month);
-          ai += income;
-          ae += expense;
-          const row = el("tr"),
-            th = el("th", m + "月"),
-            b = el("td");
-          th.scope = "row";
-          balance(b, income - expense);
-          row.append(th, el("td", yen(income)), el("td", yen(expense)), b);
+        const yearText = String(year).padStart(4, "0");
+        const estimatedRecords = incomes.map((income) => ({
+          income,
+          month: incomePayDate(income).slice(0, 7),
+        }));
+        let annualEstimate = 0,
+          annualActual = 0,
+          annualExpense = 0,
+          actualCount = 0;
+        for (let monthIndex = 1; monthIndex <= 12; monthIndex++) {
+          const month = yearText + "-" + String(monthIndex).padStart(2, "0");
+          const estimate = totalMoney(
+            estimatedRecords.filter((record) => record.month === month),
+            (record) => record.income.amount,
+          );
+          const actualRecords = actualIncomes.filter((income) => income.date.slice(0, 7) === month);
+          const actual = totalMoney(actualRecords);
+          const expense =
+            totalMoney(expenses, (record) => monthlyPayment(record, month)?.amount || 0) +
+            subscriptionMonthTotal(month);
+          if (!nonnegative(expense)) throw Error("支出の合計が計算できる範囲を超えています。");
+          annualEstimate += estimate;
+          annualActual += actual;
+          annualExpense += expense;
+          actualCount += actualRecords.length;
+          const hasActual = actualReadable && actualRecords.length > 0;
+          const row = el("tr");
+          row.dataset.month = month;
+          row.dataset.actualCount = actualRecords.length;
+          const label = el("th", monthIndex + "月");
+          label.scope = "row";
+          const difference = el("td");
+          if (hasActual && estimatedReadable) salaryDifference(difference, actual - estimate);
+          else
+            difference.textContent = !actualReadable || !estimatedReadable ? "読込不可" : "未登録";
+          const estimatedBalance = el("td");
+          if (estimatedReadable && expensesReadable) balance(estimatedBalance, estimate - expense);
+          else estimatedBalance.textContent = "読込不可";
+          const actualBalance = el("td");
+          if (hasActual && expensesReadable) balance(actualBalance, actual - expense);
+          else
+            actualBalance.textContent =
+              !actualReadable || !expensesReadable ? "読込不可" : "未登録";
+          row.append(
+            label,
+            el("td", estimatedReadable ? yen(estimate) : "読込不可"),
+            el("td", !actualReadable ? "読込不可" : hasActual ? yen(actual) : "未登録"),
+            difference,
+            el("td", expensesReadable ? yen(expense) : "読込不可"),
+            estimatedBalance,
+            actualBalance,
+          );
           $("months").append(row);
         }
-        $("annualIncome").textContent = $("sumIncome").textContent = yen(ai);
-        $("annualExpense").textContent = $("sumExpense").textContent = yen(ae);
-        balance($("annualBalance"), ai - ae);
-        balance($("sumBalance"), ai - ae);
-        $("allowanceLabel").textContent = y + "年の登録収入：" + yen(ai);
-        $("remaining").classList.remove("positive", "negative");
-        if (general.allowanceLimit === null) {
-          $("limitDisplay").textContent = "未設定";
-          $("remaining").textContent = readable.general
-            ? "総合設定で上限額を設定してください。"
-            : "上限設定を読み込めませんでした。";
-        } else {
-          $("limitDisplay").textContent = yen(general.allowanceLimit);
-          if (!readable.incomes) {
-            $("remaining").textContent = "収入データを読み込めないため残額を計算できません。";
-          } else {
-            const r = general.allowanceLimit - ai;
-            $("remaining").textContent =
-              r > 0
-                ? "上限まで、あと " + yen(r)
-                : r === 0
-                  ? "設定した上限額に達しています。残り0円です。"
-                  : "設定した上限を " + yen(-r) + " 超えています。";
-            if (r) $("remaining").classList.add(r > 0 ? "positive" : "negative");
+        if (![annualEstimate, annualActual, annualExpense].every(nonnegative))
+          throw Error("年間合計が計算できる範囲を超えています。");
+        $("annualIncome").textContent = $("sumIncome").textContent = estimatedReadable
+          ? yen(annualEstimate)
+          : "読込不可";
+        $("annualActualIncome").textContent = $("sumActualIncome").textContent = actualReadable
+          ? yen(annualActual)
+          : "読込不可";
+        $("annualExpense").textContent = $("sumExpense").textContent = expensesReadable
+          ? yen(annualExpense)
+          : "読込不可";
+        for (const id of ["annualSalaryDifference", "sumSalaryDifference"]) {
+          if (actualReadable && estimatedReadable && actualCount)
+            salaryDifference($(id), annualActual - annualEstimate);
+          else {
+            $(id).textContent = actualReadable && estimatedReadable ? "未登録" : "読込不可";
+            $(id).classList.remove("positive", "negative");
           }
         }
+        for (const id of ["annualBalance", "sumBalance"]) {
+          if (estimatedReadable && expensesReadable) balance($(id), annualEstimate - annualExpense);
+          else $(id).textContent = "読込不可";
+        }
+        for (const id of ["annualActualBalance", "sumActualBalance"]) {
+          if (actualReadable && expensesReadable && actualCount)
+            balance($(id), annualActual - annualExpense);
+          else {
+            $(id).textContent = actualReadable && expensesReadable ? "未登録" : "読込不可";
+            $(id).classList.remove("positive", "negative");
+          }
+        }
+        $("actualYearStatus").textContent = !actualReadable
+          ? "実際の給与の保存データを読み込めませんでした。"
+          : actualCount
+            ? "実際の給与：" +
+              actualCount +
+              "件を登録済み。未登録の給与は実績合計に含まれていません。"
+            : "この年の実際の給与は未登録です。収入管理の「実際の給与」から登録してください。";
+        $("limitDisplay").textContent = !readable.general
+          ? "読込不可"
+          : general.allowanceLimit === null
+            ? "未設定"
+            : yen(general.allowanceLimit);
+        $("allowanceLabel").textContent =
+          year + "年の推定給与：" + (estimatedReadable ? yen(annualEstimate) : "読込不可");
+        $("actualAllowanceLabel").textContent =
+          year +
+          "年の実際の給与：" +
+          (actualReadable
+            ? yen(annualActual) + (actualCount ? "（登録分）" : "（未登録）")
+            : "読込不可");
+        allowanceComparison(annualEstimate, estimatedReadable, "remaining", "allowanceProgress");
+        allowanceComparison(
+          annualActual,
+          actualReadable,
+          "remainingActual",
+          "actualAllowanceProgress",
+        );
       }
+
       $("year").onchange = renderOverview;
       $("thisYear").onclick = () => {
         $("year").value = new Date().getFullYear();
@@ -3670,7 +4283,23 @@
           if (active) $(p[2]).setAttribute("aria-current", "page");
           else $(p[2]).removeAttribute("aria-current");
         });
-        document.title = selected[3] + "｜収入・支出管理";
+        const actualSelected = hash.split("/")[1] === "actual";
+        $("estimatedSalaryPage").hidden = actualSelected;
+        $("actualSalaryPage").hidden = !actualSelected;
+        for (const [id, active] of [
+          ["estimatedSalaryLink", !actualSelected],
+          ["actualSalaryLink", actualSelected],
+        ]) {
+          if (active) $(id).setAttribute("aria-current", "page");
+          else $(id).removeAttribute("aria-current");
+        }
+        document.title =
+          (selected[0] === "incomes" ? (actualSelected ? "実際の給与" : "推定給与") : selected[3]) +
+          "｜収入・支出管理";
+        if (selected[0] === "incomes") {
+          if (actualSelected) renderActualIncomes();
+          else renderIncomes();
+        }
         if (selected[0] === "overview") renderOverview();
         if (selected[0] === "expenses") renderExpenses();
         if (
@@ -3685,18 +4314,9 @@
       renderOverview = function () {
         try {
           originalOverview();
-        } catch (e) {
-          $("overviewMessage").textContent = "集計できません：" + e.message;
-          $("months").textContent = "";
-          [
-            "annualIncome",
-            "annualExpense",
-            "annualBalance",
-            "sumIncome",
-            "sumExpense",
-            "sumBalance",
-            "remaining",
-          ].forEach((id) => ($(id).textContent = "計算できません"));
+        } catch (error) {
+          clearSalaryOverview();
+          $("overviewMessage").textContent = "集計できません：" + error.message;
         }
       };
       $("year").onchange = renderOverview;
@@ -3722,30 +4342,6 @@
         }
       };
       $("expenseMonth").onchange = renderExpenses;
-
-      // ==========================================================
-      // 表示の補助：扶養上限の使用割合（計算データは変更しない）
-      // ==========================================================
-      const overviewWithExistingCalculation = renderOverview;
-      renderOverview = function () {
-        overviewWithExistingCalculation();
-        const progress = $("allowanceProgress");
-        const totalText = $("annualIncome").textContent;
-        const total = Number(totalText.replace(/[^0-9.-]/g, ""));
-        const available =
-          readable.incomes && general.allowanceLimit > 0 && /^[-0-9,]+円$/.test(totalText);
-        progress.hidden = !available;
-        if (available) {
-          progress.value = Math.max(0, Math.min(100, (total / general.allowanceLimit) * 100));
-          progress.setAttribute(
-            "aria-valuetext",
-            "設定上限に対して " +
-              Math.round((total / general.allowanceLimit) * 100) +
-              " パーセント",
-          );
-        }
-      };
-      $("year").onchange = renderOverview;
 
       document.getElementById("exportLocalData").onclick = function () {
         try {
@@ -3777,48 +4373,72 @@
       function refreshMonthlyCards() {
         const root = $("monthlyCards");
         root.textContent = "";
-        function addCard(title, income, expense, balanceText, annual = false) {
+        function addCard(title, values, count, annual = false) {
           const card = el("article", undefined, "month-card" + (annual ? " annual-card" : ""));
           const header = el("div", undefined, "month-card-header");
-          const amount = el("div", undefined, "month-balance");
-          const number = Number(balanceText.replace(/[^0-9.-]/g, ""));
-          const balanceValue = el("strong", balanceText);
-          if (number !== 0) balanceValue.classList.add(number > 0 ? "positive" : "negative");
-          amount.append(el("small", "収支"), balanceValue);
-          header.append(el("h3", title), amount);
+          header.append(
+            el("h3", title),
+            el(
+              "span",
+              values[1] === "読込不可"
+                ? "実際の給与を読込不可"
+                : count
+                  ? "実際の給与 " + count + "件"
+                  : "実際の給与は未登録",
+              "salary-month-status",
+            ),
+          );
           const list = el("dl");
-          for (const [label, valueText] of [
-            ["収入", income],
-            ["支出", expense],
-          ]) {
-            const item = el("div");
-            const valueElement = el("dd", valueText);
-            if (label === "収入") valueElement.classList.add("positive");
-            item.append(el("dt", label), valueElement);
-            list.append(item);
-          }
+          const labels = [
+            "推定給与",
+            "実際の給与",
+            "差額（実際 − 推定）",
+            "支出",
+            "推定収支",
+            "実際収支",
+          ];
+          values.forEach((text, index) => {
+            const row = el("div");
+            const amount = el("dd", text);
+            if (text === "未登録" || text === "読込不可") amount.classList.add("salary-missing");
+            else if ([2, 4, 5].includes(index)) {
+              const number = Number(text.replace(/[^0-9.-]/g, ""));
+              if (number) amount.classList.add(number > 0 ? "positive" : "negative");
+            }
+            row.append(el("dt", labels[index]), amount);
+            list.append(row);
+          });
           card.append(header, list);
           root.append(card);
         }
+        let actualCount = 0;
         for (const row of $("months").children) {
-          const cells = row.children;
+          const count = Number(row.dataset.actualCount);
+          actualCount += count;
           addCard(
-            cells[0].textContent,
-            cells[1].textContent,
-            cells[2].textContent,
-            cells[3].textContent,
+            row.children[0].textContent,
+            Array.from(row.children)
+              .slice(1)
+              .map((cell) => cell.textContent),
+            count,
           );
         }
-        if ($("months").children.length > 0) {
+        if ($("months").children.length)
           addCard(
             "年間合計",
-            $("sumIncome").textContent,
-            $("sumExpense").textContent,
-            $("sumBalance").textContent,
+            [
+              "sumIncome",
+              "sumActualIncome",
+              "sumSalaryDifference",
+              "sumExpense",
+              "sumBalance",
+              "sumActualBalance",
+            ].map((id) => $(id).textContent),
+            actualCount,
             true,
           );
-        }
       }
+
       const renderOverviewBeforeCards = renderOverview;
       renderOverview = function () {
         renderOverviewBeforeCards();
@@ -3833,7 +4453,7 @@
         const month = $("incomeMonth").value;
         $("incomeBreakdownPeriod").textContent = month
           ? monthLabel(month) + "の支払日を基準に集計"
-          : "全期間の収入を集計";
+          : "全期間の推定給与を集計";
         const groups = new Map();
         jobs.forEach((job) => groups.set("job:" + job.id, { name: job.name, total: 0, count: 0 }));
         groups.set("other", { name: "その他", total: 0, count: 0 });
@@ -3932,6 +4552,7 @@
       function refreshAfterEdit() {
         renderExpenses();
         renderIncomes();
+        renderActualIncomes();
         renderOverview();
       }
       function openExpenseEditor(index) {
@@ -4236,12 +4857,13 @@
 
       setupFoldToolbar("expenseFoldToolbar", "expenseList");
       setupFoldToolbar("incomeFoldToolbar", "incomeList");
+      setupFoldToolbar("actualFoldToolbar", "actualIncomeList");
       setupFoldToolbar("methodFoldToolbar", "methodRows");
       setupFoldToolbar("jobFoldToolbar", "jobRows");
       setupFoldToolbar("subscriptionFoldToolbar", "subscriptionRows");
 
       // 初期表示
-      $("expenseDate").value = $("incomeDate").value = today();
+      $("expenseDate").value = $("incomeDate").value = $("actualDate").value = today();
       $("purchaseMonth").value = today().slice(0, 7);
       $("year").value = new Date().getFullYear();
       methods.forEach(addMethodRow);
@@ -4252,6 +4874,7 @@
       updateJobs();
       renderExpenses();
       renderIncomes();
+      renderActualIncomes();
       showPage();
       if (failures.length) {
         $("storageNotice").hidden = false;
